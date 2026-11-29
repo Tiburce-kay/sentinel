@@ -256,14 +256,14 @@ def test_vrai_visage_au_score_eleve_relève_le_defi_systematique():
     asked = []
     seq = [Shot(ME, 3.0)] * 10 + [Shot(ME, 3.0, yaw_deg=25)] * 5
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["Tournez la tête vers votre gauche"] and r.ok and r.challenge == "gauche"
+    assert asked == ["tournez la tête vers votre gauche"] and r.ok and r.challenge == "gauche"
 
 
 def test_score_limite_defi_reussi_dans_le_bon_sens():
     asked = []
     seq = [Shot(ME, -0.5)] * 10 + [Shot(ME, -0.5, yaw_deg=25)] * 5
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["Tournez la tête vers votre gauche"] and r.ok
+    assert asked == ["tournez la tête vers votre gauche"] and r.ok
 
 
 def test_defi_mauvais_sens_refuse():
@@ -305,7 +305,7 @@ def test_zone_grise_sous_le_seuil_defi_plutot_que_refus():
     e = challenge_engine("gauche")
     e.cfg.auth.challenge_after_s = 0.0
     r = e.authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["Tournez la tête vers votre gauche"] and r.ok
+    assert asked == ["tournez la tête vers votre gauche"] and r.ok
 
 
 def test_zone_grise_photo_toujours_refusee():

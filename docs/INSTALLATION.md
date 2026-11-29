@@ -252,13 +252,14 @@ gsettings set org.gnome.shell enabled-extensions "$(gsettings get org.gnome.shel
 
 | Symptôme | Que faire |
 |---|---|
-| « visage trop loin… », « image floue… », « tête trop inclinée… » | La caméra vous voit, mais l'image n'est pas exploitable : suivez le conseil affiché, puis réessayez. |
-| « délai écoulé avant confirmation » ou « tête trop tournée » | Restez de face, immobile, une à deux secondes. |
+| « visage trop éloigné… », « image floue… », « tête inclinée… », « visage peu éclairé… » | La caméra vous voit, mais l'image n'est pas exploitable : suivez le conseil affiché, puis réessayez. |
+| « vérification inachevée… » ou « regardez la caméra de face… » | Restez de face, immobile, une à deux secondes. |
 | `sudo` demande toujours le mot de passe | Juste après le démarrage, c'est normal : saisissez-le une fois. Sinon, ouvrez Sentinel et vérifiez que *Commandes administrateur* est activé. |
-| « trop sombre : utilisez votre mot de passe » | Allumez une lampe face à vous. La webcam ordinaire ne voit pas dans le noir. |
-| « usurpation suspectée (photo, écran ou vidéo) » avec votre vrai visage | Évitez les forts contre-jours et regardez la caméra de face. Si cela se répète, refaites l'enregistrement dans votre éclairage habituel. |
-| « caméra différente de celle de l'enrôlement » | Vous avez changé de webcam : *Remplacer mon visage*. |
-| « trop d'échecs : mot de passe requis » | Saisissez votre mot de passe une fois : le visage est réactivé. |
+| « éclairage insuffisant : utilisez votre mot de passe » | Allumez une lampe face à vous. Une webcam ordinaire ne voit pas dans le noir. |
+| « visage réel non confirmé… » avec votre vrai visage | Évitez les forts contre-jours et regardez la caméra de face. Si cela se répète, refaites l'enregistrement dans votre éclairage habituel. |
+| « webcam différente de celle de l'enregistrement… » | Vous avez changé de webcam : *Remplacer mon visage*. |
+| « trop de tentatives… » | Saisissez votre mot de passe une fois : le visage est réactivé. |
+| « mouvement de tête non confirmé… » | Tournez la tête plus franchement vers le côté indiqué, puis revenez de face. |
 | Le bouton clé n'apparaît pas | Fermez la session et rouvrez-la. Vérifiez que votre version de GNOME est prise en charge (section 1). |
 | Le bouton *Commencer* est grisé | Le service ne répond pas : `systemctl status sentineld`. Si le message parle de visage illisible, utilisez *Remplacer mon visage*. |
 

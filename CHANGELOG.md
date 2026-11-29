@@ -3,7 +3,21 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
 numérotation [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [0.3.1] — 2026-11-30
+
+### Changé
+- **Messages relus pour un ton professionnel**, à l'écran de connexion, dans le
+  terminal et dans l'assistant :
+  - ils sont neutres : « visage réel non confirmé » remplace « usurpation suspectée » ;
+  - ils évitent le jargon : plus de « défi » ni d'« enrôlement » ;
+  - leur forme est cohérente ;
+  - chaque refus indique quoi faire ensuite.
+- Après une reconnaissance réussie, un message dit ce qui suit : « visage reconnu,
+  ouverture de la session… » ou « visage reconnu, déverrouillage… ». L'ouverture de
+  la session prend quelques secondes, et sans ce message on croyait que rien ne se
+  passait.
+- La page finale de l'assistant rappelle le mouvement de tête demandé à chaque
+  vérification.
 
 ### Ajouté
 - **Connexion au démarrage par le visage sous KDE (SDDM).** L'écran de connexion de KDE
@@ -20,7 +34,7 @@ numérotation [SemVer](https://semver.org/lang/fr/).
   voyant de la caméra, léger mouvement de tête, quelques secondes d'attente) ; « Annuler »
   décoche l'option. Essai réel réussi le 30/11 (SDDM, Kali).
 
-## [0.3.0] — 2026-11-28
+## [0.3.0] — 2026-11-28 — paquet retiré, remplacé par la 0.3.1
 
 ### Sécurité
 - **Faille corrigée : une photo sur téléphone pouvait déverrouiller `sudo`.** Constatée
@@ -185,7 +199,8 @@ numérotation [SemVer](https://semver.org/lang/fr/).
 - Service `sentineld` isolé, module PAM en C, `sudo` et écran de verrouillage.
 - Assistant graphique GTK4 / libadwaita.
 
-[0.3.0]: https://github.com/Tiburce-kay/sentinel/releases/tag/v0.3.0
+[0.3.1]: https://github.com/Tiburce-kay/sentinel/releases/tag/v0.3.1
+[0.3.0]: https://github.com/Tiburce-kay/sentinel/tree/v0.3.0
 [0.2.5]: https://github.com/Tiburce-kay/sentinel/tree/v0.2.5
 [0.2.4]: https://github.com/Tiburce-kay/sentinel/tree/v0.2.4
 [0.2.3]: https://github.com/Tiburce-kay/sentinel/tree/v0.2.3

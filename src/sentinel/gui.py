@@ -181,6 +181,24 @@ def sync_pam(sudo: bool, screen: bool) -> str:
     return ""
 
 
+# Page finale : le geste demandé à chaque vérification, et ce qui est conservé.
+DONE_TEXT = ("À chaque vérification, regardez la caméra et tournez légèrement la tête dans la "
+             "direction indiquée, puis revenez de face : ce geste prouve qu'il s'agit bien de "
+             "vous, et non d'une photo.\n\n"
+             "Seules des empreintes chiffrées sont conservées, jamais d'image. "
+             "Vous pouvez relancer cet assistant pour modifier vos choix.")
+
+
+def sentence(text: str) -> str:
+    """Message du service (« mot de passe incorrect ») présenté comme une phrase dans
+    l'assistant : majuscule initiale, ponctuation finale."""
+    text = (text or "").strip()
+    if not text:
+        return text
+    text = text[0].upper() + text[1:]
+    return text if text[-1] in ".!?…" else text + "."
+
+
 def in_thread(work, done) -> None:
     """Exécute `work` hors de l'interface, puis `done(résultat ou exception)` dans l'interface."""
     def run():
@@ -645,9 +663,7 @@ class Wizard(Adw.ApplicationWindow):
         close.add_css_class("pill")
         close.connect("clicked", lambda *_: self.close())
         self.done_status = self._status_page(
-            "object-select-symbolic", "Visage enregistré",
-            "Seules des empreintes chiffrées sont conservées, jamais d'image. "
-            "Vous pouvez relancer cet assistant pour modifier vos choix.", close)
+            "object-select-symbolic", "Visage enregistré", DONE_TEXT, close)
         return self.done_status
 
     def _error(self) -> Gtk.Widget:
@@ -696,7 +712,7 @@ class Wizard(Adw.ApplicationWindow):
                 return
             hello, status = result
             if not status.get("ok"):
-                self.welcome_state.set_label(status.get("message", "Accès refusé"))
+                self.welcome_state.set_label(sentence(status.get("message", "accès refusé")))
                 return
             enrolled = status.get("enrolled")
             if status.get("damaged"):
@@ -750,7 +766,7 @@ class Wizard(Adw.ApplicationWindow):
             if isinstance(result, Exception):
                 self._fail(f"La connexion au service a été interrompue ({result}).")
             elif result is None or not result.get("ok"):
-                msg = (result or {}).get("message", "Enregistrement interrompu")
+                msg = sentence((result or {}).get("message", "enregistrement interrompu"))
                 self._fail(f"{msg}. Rien n'a été enregistré.")
             else:
                 self._start_verify()
@@ -794,7 +810,7 @@ class Wizard(Adw.ApplicationWindow):
             else:
                 self.verify_status.set_icon_name("dialog-warning-symbolic")
                 self.verify_status.set_title("Non reconnu")
-                self.verify_status.set_description(result.get("message", ""))
+                self.verify_status.set_description(sentence(result.get("message", "")))
                 self.verify_retry.set_visible(True)
         in_thread(self.backend.verify, done)
 
@@ -824,7 +840,7 @@ class Wizard(Adw.ApplicationWindow):
                     return
                 self._show("done")
             else:
-                self.confirm_error.set_label(result.get("message", "Échec"))
+                self.confirm_error.set_label(sentence(result.get("message", "échec")))
         action = self.backend.set_uses if self.settings_mode else self.backend.commit
         in_thread(lambda: action(password, uses), done)
 
@@ -832,8 +848,7 @@ class Wizard(Adw.ApplicationWindow):
         self.finish_button.set_sensitive(True)
         if isinstance(message, Exception):
             message = f"Activation impossible : {message}"
-        base = ("Seules des empreintes chiffrées sont conservées, jamais d'image. "
-                "Vous pouvez relancer cet assistant pour modifier vos choix.")
+        base = DONE_TEXT
         if desktop_name() == "KDE Plasma" and self.use_login.get_active():
             base = f"{KDE_LOGIN_HELP}\n\n{base}"
         self.done_status.set_description(f"{message}\n\n{base}" if message else base)
@@ -870,7 +885,7 @@ class Wizard(Adw.ApplicationWindow):
         def confirmed():
             def done(result):
                 if isinstance(result, Exception) or not result.get("ok"):
-                    msg = str(result) if isinstance(result, Exception) else result.get("message", "")
+                    msg = str(result) if isinstance(result, Exception) else sentence(result.get("message", ""))
                     self.welcome_state.set_label(f"Suppression refusée : {msg}")
                 else:
                     self._connect()

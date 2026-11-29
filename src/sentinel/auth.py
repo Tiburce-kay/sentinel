@@ -43,18 +43,21 @@ def _brightness(frame) -> float | None:
 
 
 class Status(enum.Enum):
-    SUCCESS = "succès"
-    NO_MATCH = "visage non reconnu"
-    NO_FACE = "aucun visage détecté"
-    TIMEOUT = "délai écoulé avant confirmation (restez face à la caméra)"
-    TURNED = "tête trop tournée : regardez l'écran, de face"
-    TOO_DARK = "trop sombre : utilisez votre mot de passe"
-    CHALLENGE_FAILED = "défi non réussi : utilisez votre mot de passe"
-    SKIPPED = "passage au mot de passe"
-    SPOOF = "usurpation suspectée (photo, écran ou vidéo)"
-    LOCKED = "trop d'échecs : mot de passe requis"
-    NOT_ENROLLED = "aucun visage enregistré"
-    POOR_IMAGE = "image du visage inexploitable"
+    # Messages affichés tels quels par le module PAM (« Sentinel : … ») et, avec une
+    # majuscule, par l'assistant. Neutres (jamais d'accusation), sans jargon, et chaque
+    # refus indique quoi faire ensuite.
+    SUCCESS = "visage reconnu"
+    NO_MATCH = "visage non reconnu : utilisez votre mot de passe"
+    NO_FACE = "aucun visage détecté : utilisez votre mot de passe"
+    TIMEOUT = "vérification inachevée : restez face à la caméra, puis réessayez"
+    TURNED = "regardez la caméra de face, puis réessayez"
+    TOO_DARK = "éclairage insuffisant : utilisez votre mot de passe"
+    CHALLENGE_FAILED = "mouvement de tête non confirmé : utilisez votre mot de passe"
+    SKIPPED = "vérification interrompue : saisissez votre mot de passe"
+    SPOOF = "visage réel non confirmé : utilisez votre mot de passe"
+    LOCKED = "trop de tentatives : saisissez votre mot de passe pour réactiver le visage"
+    NOT_ENROLLED = "aucun visage enregistré pour ce compte"
+    POOR_IMAGE = "image inexploitable : placez-vous face à la caméra"
 
 
 # Visage peu éclairé (luminosité moyenne du visage, 0-255) : le score de vivant chute
@@ -63,12 +66,12 @@ DIM_FACE = 70.0
 
 # Visage vu, mais aucune image exploitable : conseil selon le motif le plus fréquent.
 ADVICE = {
-    "visage trop loin ou trop petit": "visage trop loin : rapprochez-vous de la caméra",
-    "visage hors de l'image": "visage en partie hors de l'image : placez-vous face à la caméra",
-    "image surexposée": "image surexposée : évitez la lumière forte face à la caméra",
+    "visage trop loin ou trop petit": "visage trop éloigné : rapprochez-vous de la caméra",
+    "visage hors de l'image": "visage partiellement hors champ : placez-vous face à la caméra",
+    "image surexposée": "image surexposée : évitez une lumière forte dirigée vers la caméra",
     "image floue": "image floue : restez immobile un instant face à la caméra",
-    "tête trop inclinée": "tête trop inclinée : redressez la tête",
-    "image trop sombre": "trop sombre : utilisez votre mot de passe",
+    "tête trop inclinée": "tête inclinée : redressez la tête, puis réessayez",
+    "image trop sombre": Status.TOO_DARK.value,
 }
 
 
@@ -103,7 +106,7 @@ class AuthResult:
         if self.status is Status.SPOOF and self.face_brightness \
                 and float(np.median(self.face_brightness)) < DIM_FACE:
             # Refus maintenu ; le conseil évite d'accuser un vrai visage mal éclairé.
-            return "visage peu éclairé : allumez une lumière face à vous, puis réessayez"
+            return "visage peu éclairé : éclairez votre visage, puis réessayez"
         if self.status is Status.POOR_IMAGE and self.rejected:
             reason = max(self.rejected, key=self.rejected.get)
             return ADVICE.get(reason, f"{Status.POOR_IMAGE.value} ({reason})")
@@ -141,12 +144,12 @@ class Engine:
             direction = "un côté"
             result.challenge = "libre"
             if on_challenge is not None:
-                on_challenge("Tournez la tête d'un côté, puis revenez de face")
+                on_challenge("tournez la tête d'un côté, puis revenez de face")
         else:
             direction = self.choose(("gauche", "droite"))
             result.challenge = direction
             if on_challenge is not None:
-                on_challenge(f"Tournez la tête vers votre {direction}")
+                on_challenge(f"tournez la tête vers votre {direction}")
         sign = 1.0 if direction == "gauche" else -1.0
         ref = Pose.of(ref_pts)
         deadline = time.monotonic() + a.challenge_timeout_s

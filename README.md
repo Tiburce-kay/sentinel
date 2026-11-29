@@ -6,7 +6,7 @@ Déverrouillez `sudo`, l'écran de verrouillage et la session au démarrage en r
 votre webcam, sans caméra infrarouge, sans cloud et sans jamais perdre l'accès par mot
 de passe.
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.3.1-blue)
 ![Plateforme](https://img.shields.io/badge/Ubuntu%2024.04%2B%20%C2%B7%20Debian%2013%2B%20%C2%B7%20Kali-GNOME%2045%2B-orange)
 ![Tests](https://img.shields.io/badge/tests-191%20r%C3%A9ussis-brightgreen)
 ![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-lightgrey)
@@ -80,8 +80,8 @@ Un seul paquet pour toute la famille Debian **à partir d'Ubuntu 22.04 et Debian
 |---|---|---|---|---|
 | GNOME 45 et plus (Ubuntu 24.04+, Debian 13+, Kali) | ✅ | ✅ | ✅ | ✅ |
 | GNOME 42 à 44 (Ubuntu 22.04, Debian 12) | ✅ | ✅ | ✅ | — le champ reste affiché |
-| KDE Plasma 6 (Kubuntu 25.04+, Debian 13, Kali) | ✅ | ✅ vérification lancée toute seule, mot de passe toujours disponible | 🧪 en essai : tête tournée d'un côté au choix | — |
-| KDE Plasma 5 (Kubuntu 22.04 et 24.04) | ✅ | ✅ regarder la caméra puis Entrée, champ vide | 🧪 en essai : tête tournée d'un côté au choix | — |
+| KDE Plasma 6 (Kubuntu 25.04+, Debian 13, Kali) | ✅ | ✅ vérification lancée toute seule, mot de passe toujours disponible | ✅ tête tournée d'un côté au choix | — |
+| KDE Plasma 5 (Kubuntu 22.04 et 24.04) | ✅ | ✅ regarder la caméra puis Entrée, champ vide | ✅ tête tournée d'un côté au choix | — |
 | Autres bureaux (Xfce, Cinnamon…) | ✅ | — | — | — |
 
 Sur Ubuntu 20.04, Debian 11 ou plus ancien, ou sur un processeur ARM, `apt` refuse

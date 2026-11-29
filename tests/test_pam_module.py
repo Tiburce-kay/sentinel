@@ -84,7 +84,7 @@ def run(built: Path, tmp: Path, replies, *, user="alice", service="sudo", env=No
 
 def test_parcours_complet_avec_camera(built, tmp_path):
     out, reqs = run(built, tmp_path, [{"event": "camera"},
-                                      {"ok": True, "status": "success", "message": "succès"}])
+                                      {"ok": True, "status": "success", "message": "visage reconnu"}])
     assert "regardez la caméra" in out
     assert "visage reconnu" in out
     assert "résultat PAM : Success" in out
@@ -93,13 +93,13 @@ def test_parcours_complet_avec_camera(built, tmp_path):
 
 def test_usurpation_refusee_avec_message(built, tmp_path):
     out, _ = run(built, tmp_path, [{"event": "camera"},
-                                   {"ok": False, "status": "spoof", "message": "usurpation suspectée"}])
-    assert "regardez la caméra" in out and "usurpation suspectée" in out
+                                   {"ok": False, "status": "spoof", "message": "visage réel non confirmé : utilisez votre mot de passe"}])
+    assert "regardez la caméra" in out and "visage réel non confirmé" in out
     assert "Success" not in out
 
 
 def test_succes_sans_message_camera(built, tmp_path):
-    out, _ = run(built, tmp_path, [{"ok": True, "status": "success", "message": "succès"}])
+    out, _ = run(built, tmp_path, [{"ok": True, "status": "success", "message": "visage reconnu"}])
     assert "résultat PAM : Success" in out and "regardez" not in out
 
 
@@ -232,9 +232,9 @@ def test_notify_transmet_le_mot_de_passe_echappe(built, tmp_path):
 
 def test_defi_affiche_puis_reussi(built, tmp_path):
     out, _ = run(built, tmp_path, [{"event": "camera"},
-                                   {"event": "challenge", "message": "Tournez la tête vers votre gauche"},
+                                   {"event": "challenge", "message": "tournez la tête vers votre gauche"},
                                    {"ok": True, "status": "success"}])
-    assert "Tournez la tête vers votre gauche" in out
+    assert "tournez la tête vers votre gauche" in out
     assert "résultat PAM : Success" in out
 
 
@@ -283,7 +283,7 @@ def test_module_supprime_ligne_restee_le_mot_de_passe_marche(built, tmp_path, la
 
 
 @pytest.mark.parametrize("reply, accepted", [
-    ([{"event": "camera"}, {"ok": True, "status": "success", "message": "succès"}], True),
+    ([{"event": "camera"}, {"ok": True, "status": "success", "message": "visage reconnu"}], True),
     ([{"event": "camera"}, {"ok": False, "status": "no_face", "message": "aucun visage"}], False),
     (None, False),   # service arrêté
 ])

@@ -179,6 +179,15 @@ static void conn_close(struct conn *c)
 
 /* Préfixe comparé sur sa longueur exacte (une longueur écrite à la main a déjà
  * causé un bug : le message « caméra » n'était jamais reconnu). */
+/* « Sentinel : message. », sans point après des points de suspension (…). */
+static void say(pam_handle_t *pamh, const char *msg)
+{
+    size_t n = strlen(msg);
+    int ellipsis = n >= 3 && (unsigned char)msg[n - 3] == 0xE2 && (unsigned char)msg[n - 2] == 0x80 &&
+                   (unsigned char)msg[n - 1] == 0xA6;
+    pam_info(pamh, ellipsis ? "Sentinel : %s" : "Sentinel : %s.", msg);
+}
+
 static int starts_with(const char *s, const char *prefix)
 {
     return strncmp(s, prefix, strlen(prefix)) == 0;
@@ -330,7 +339,7 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
                 pam_info(pamh, "Sentinel : regardez la caméra…");
         } else if (starts_with(resp, "{\"event\": \"challenge\"")) {
             if (json_string(resp, "message", msg, sizeof(msg)) == 0 && msg[0])
-                pam_info(pamh, "Sentinel : %s.", msg);
+                say(pamh, msg);
         }
         ok = conn_line(&c, resp, sizeof(resp)) == 0;
     }
@@ -342,8 +351,14 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
     }
 
     if (starts_with(resp, "{\"ok\": true")) {
-        if (!o.quiet)
-            pam_info(pamh, "Sentinel : visage reconnu.");
+        if (!o.quiet) {
+            /* Message du service selon l'usage (« visage reconnu, ouverture de la
+             * session… ») : la suite peut prendre quelques secondes. */
+            if (json_string(resp, "message", msg, sizeof(msg)) == 0 && msg[0])
+                say(pamh, msg);
+            else
+                pam_info(pamh, "Sentinel : visage reconnu.");
+        }
         {
             /* Connexion par le visage : mot de passe rendu par le service (option
              * « connexion au démarrage ») pour que pam_gnome_keyring ouvre le trousseau. */
@@ -366,7 +381,7 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
 
     json_string(resp, "message", msg, sizeof(msg));
     if (!o.quiet && msg[0])
-        pam_info(pamh, "Sentinel : %s.", msg);
+        say(pamh, msg);
     if (o.debug)
         pam_syslog(pamh, LOG_DEBUG, "refus pour %s : %s", user, status);
     return PAM_AUTH_ERR;

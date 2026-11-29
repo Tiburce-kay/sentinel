@@ -56,6 +56,14 @@ def realistic_threshold(enroll_threshold: float, scores: list[float], cfg) -> fl
     return float(np.clip(min(enroll_threshold, real), lc.floor, lc.ceiling))
 
 
+# Message affiché après une reconnaissance réussie : ce qui se passe ensuite, pour ne
+# pas laisser croire, pendant l'ouverture de la session, que rien ne se passe.
+SUCCESS_MESSAGES = {
+    "login": "visage reconnu, ouverture de la session…",
+    "lockscreen": "visage reconnu, déverrouillage…",
+    "sudo": "visage reconnu",
+}
+
 # Piles où le visage passe avant le mot de passe à chaque tentative (Plasma 5,
 # connexion de KDE).
 PAUSE_SERVICES = ("kde", "sddm")
@@ -154,7 +162,7 @@ class State:
             recent = [t for t in self.password_failures.get(user, []) if now - t < 60]
             self.password_failures[user] = recent
             if len(recent) >= 3:
-                raise Refused("rate_limited", "Trop d'essais : patientez une minute")
+                raise Refused("rate_limited", "trop de tentatives : patientez une minute")
         if check_password(user, password):
             self.mark_password(user)
             return True
@@ -233,7 +241,7 @@ class Handler(socketserver.StreamRequestHandler):
 
     def _require_local(self) -> None:
         if not self.peer.is_root and not in_active_local_session(self.peer):
-            raise Refused("forbidden", "réservé à une session active devant la machine")
+            raise Refused("forbidden", "réservé à une session ouverte devant l'ordinateur")
 
     # --- Opérations ------------------------------------------------------------
 
@@ -292,16 +300,16 @@ class Handler(socketserver.StreamRequestHandler):
         if use != "test" and not enr.uses.get(use, False):
             raise Refused("disabled", "visage non activé pour cet usage")
         if use != "test" and st.password_required(user, enr):
-            raise Refused("password_required", "mot de passe requis (premier déverrouillage)")
+            raise Refused("password_required", "premier déverrouillage depuis le démarrage : saisissez votre mot de passe")
         if service in PAUSE_SERVICES and st.face_paused_until.get((user, service), 0.0) > time.monotonic():
             # Échec récent du visage sur cet écran : le mot de passe tapé est vérifié tout
             # de suite, sans caméra (voir AuthConfig.pause_after_failure_s).
-            raise Refused("paused", "visage en pause : utilisez votre mot de passe")
+            raise Refused("paused", "saisissez votre mot de passe")
         if st.store.failures(user) >= cfg.auth.max_failures:
             log.warning("tentative sur visage verrouillé user=%s service=%s", user, service)
             raise Refused("locked", Status.LOCKED.value)
         if not st.camera_lock.acquire(blocking=False):
-            raise Refused("busy", "caméra déjà utilisée par Sentinel")
+            raise Refused("busy", "caméra déjà en cours d'utilisation par Sentinel")
         try:
             if req.get("progress"):
                 # Prévient le client (module PAM) juste avant d'allumer la caméra :
@@ -309,7 +317,7 @@ class Handler(socketserver.StreamRequestHandler):
                 self.send({"event": "camera"})
             with st.open_camera(enr.camera or None) as cam:
                 if cfg.camera.pin_identity and enr.camera and cam.info.identity != enr.camera:
-                    raise Refused("camera", "caméra différente de celle de l'enrôlement")
+                    raise Refused("camera", "webcam différente de celle de l'enregistrement : utilisez votre mot de passe")
                 def challenge(message: str) -> None:
                     if req.get("progress"):
                         self.send({"event": "challenge", "message": message})
@@ -353,7 +361,8 @@ class Handler(socketserver.StreamRequestHandler):
                  res.turn_max, res.relief_max,
                  ",".join(f"{k}:{v}" for k, v in sorted(res.rejected.items(), key=lambda kv: -kv[1])) or "-",
                  f"{float(np.median(res.face_brightness)):.0f}" if res.face_brightness else "-")
-        reply = {"ok": res.ok, "status": res.status.name.lower(), "message": res.message,
+        message = SUCCESS_MESSAGES.get(use, res.message) if res.ok else res.message
+        reply = {"ok": res.ok, "status": res.status.name.lower(), "message": message,
                  "elapsed": round(res.elapsed_s, 2)}
         if res.ok and self.peer.is_root and use == "login" and enr.uses.get("login"):
             # Connexion par le visage : le mot de passe, s'il est conservé, est rendu au
@@ -392,7 +401,7 @@ class Handler(socketserver.StreamRequestHandler):
         st, cfg = self.state, self.state.cfg
         st.store.check_permissions()
         if not st.camera_lock.acquire(blocking=False):
-            raise Refused("busy", "caméra déjà utilisée par Sentinel")
+            raise Refused("busy", "caméra déjà en cours d'utilisation par Sentinel")
         try:
             session = EnrollmentSession(st.get_engine())
             with st.open_camera() as cam, FrameGrabber(cam, cfg.enroll.timeout_s) as grab:
@@ -455,11 +464,11 @@ class Handler(socketserver.StreamRequestHandler):
     def op_enroll_verify(self, req: dict) -> None:
         """Vérifie, AVANT de l'enregistrer, que le nouveau gabarit reconnaît bien la personne."""
         if not self.pending:
-            raise Refused("error", "aucun enrôlement en attente")
+            raise Refused("error", "aucun enregistrement en cours")
         st, cfg = self.state, self.state.cfg
         out = self.pending["outcome"]
         if not st.camera_lock.acquire(blocking=False):
-            raise Refused("busy", "caméra déjà utilisée par Sentinel")
+            raise Refused("busy", "caméra déjà en cours d'utilisation par Sentinel")
         lc = cfg.liveness
         try:
             with st.open_camera(self.pending.get("camera")) as cam:
@@ -486,7 +495,7 @@ class Handler(socketserver.StreamRequestHandler):
 
     def op_enroll_commit(self, req: dict) -> None:
         if not self.pending:
-            raise Refused("error", "aucun enrôlement en attente")
+            raise Refused("error", "aucun enregistrement en cours")
         user = self.pending["user"]
         st = self.state
         if not self.peer.is_root and not st.check_password(user, str(req.get("password", ""))):

@@ -181,7 +181,7 @@ def test_visage_vu_mais_image_inexploitable_le_dit_avec_un_conseil():
     r = _rejecting("visage trop loin ou trop petit").authenticate([Scene(ME)] * 30, T)
     assert r.status is Status.POOR_IMAGE and not r.ok
     assert r.rejected == {"visage trop loin ou trop petit": 30}
-    assert r.message == "visage trop loin : rapprochez-vous de la caméra"
+    assert r.message == "visage trop éloigné : rapprochez-vous de la caméra"
 
 
 def test_motif_le_plus_frequent_retenu():
@@ -190,7 +190,7 @@ def test_motif_le_plus_frequent_retenu():
     reasons = iter(["image floue"] * 5 + ["tête trop inclinée"] * 20)
     e.quality = lambda fr, f: Quality(False, next(reasons))
     r = e.authenticate([Scene(ME)] * 25, T)
-    assert r.message == "tête trop inclinée : redressez la tête"
+    assert r.message == "tête inclinée : redressez la tête, puis réessayez"
 
 
 def test_image_inexploitable_ne_compte_pas_comme_echec():
