@@ -312,11 +312,11 @@ def lock_unsupported_text() -> str:
 
 # Écran de connexion de KDE (SDDM) : il n'affiche pas les consignes de Sentinel, d'où un
 # mode d'emploi, rappelé dès que l'option est cochée et à la fin de l'assistant.
-KDE_LOGIN_HELP = ("Au démarrage : cliquez sur votre nom, regardez la caméra et cliquez sur "
-                  "« Se connecter » sans taper de mot de passe, puis tournez la tête d'un "
-                  "côté et revenez de face. L'écran de connexion de KDE n'affiche pas les "
-                  "consignes de Sentinel. Si le visage n'est pas reconnu, tapez votre mot de "
-                  "passe : il est vérifié aussitôt.")
+KDE_LOGIN_HELP = ("Au démarrage, dans une pièce éclairée : cliquez sur votre nom, puis sur "
+                  "la flèche sans taper de mot de passe ; regardez la caméra, tournez la tête "
+                  "d'un côté et revenez de face, peu importe dans quel ordre. L'écran de "
+                  "connexion de KDE n'affiche pas les consignes de Sentinel. Si le visage "
+                  "n'est pas reconnu, tapez votre mot de passe : il est vérifié aussitôt.")
 
 
 def login_unsupported_text() -> str:

@@ -89,6 +89,9 @@ class AuthResult:
     rejected: dict = field(default_factory=dict)
     # Luminosité moyenne du visage (0 à 255) sur les images où il était visible.
     face_brightness: list = field(default_factory=list)
+    # Défi : plus grande rotation et plus grand relief mesurés pendant le geste.
+    turn_max: float = 0.0
+    relief_max: float = 0.0
 
     @property
     def ok(self) -> bool:
@@ -159,6 +162,8 @@ class Engine:
             pts = landmarks(face.raw)
             dy = Pose.of(pts).yaw - ref.yaw
             dy = abs(dy) if any_direction else dy * sign
+            result.turn_max = max(result.turn_max, dy)
+            result.relief_max = max(result.relief_max, parallax(ref_pts, pts))
             # Mauvais sens : seulement s'il est net (1,5 fois l'angle demandé) et confirmé
             # sur deux images d'affilée. Un petit mouvement réflexe au moment où la
             # consigne s'affiche ne fait pas échouer (essai réel du 26/11), mais une
@@ -179,6 +184,28 @@ class Engine:
             if good >= 2:
                 return Status.SUCCESS
         return Status.CHALLENGE_FAILED
+
+    def _turn_already_done(self, turned, templates: np.ndarray, ref_pts: np.ndarray,
+                           result: AuthResult) -> bool:
+        """Défi libre (écran sans consignes) : la tête a-t-elle déjà tourné, avec du relief
+        et en restant reconnue, AVANT l'analyse de face ? Sans consigne à l'écran, la
+        personne ne peut pas savoir à quel moment tourner (essai réel du 29/11)."""
+        ec = self.cfg.enroll
+        ref = Pose.of(ref_pts)
+        good = 0
+        for frame, face in turned:
+            pts = landmarks(face.raw)
+            dy, relief = abs(Pose.of(pts).yaw - ref.yaw), parallax(ref_pts, pts)
+            result.turn_max = max(result.turn_max, dy)
+            result.relief_max = max(result.relief_max, relief)
+            if dy < ec.yaw_delta or relief < ec.min_parallax:
+                continue
+            if best_similarity(self.recognizer.embed(frame, face), templates) < self.cfg.recognition.threshold:
+                continue
+            good += 1
+            if good >= 2:
+                return True
+        return False
 
     def _turned(self, face: Face, ref: Pose | None) -> bool:
         """Tête nettement tournée par rapport à la position de face de l'utilisateur."""
@@ -231,6 +258,7 @@ class Engine:
             result.status = Status.NOT_ENROLLED
             return result
         window: deque[float] = deque(maxlen=k)
+        turned: deque = deque(maxlen=20)   # défi libre : images tête tournée, en mémoire
         seen_match = full_window_spoof = False
         pool = ThreadPoolExecutor(max_workers=1) if use_live else None
         ref_pose = Pose(*reference_pose) if reference_pose else None
@@ -286,6 +314,8 @@ class Engine:
                     continue
                 if self._turned(face, ref_pose):
                     result.skipped_pose += 1
+                    if any_direction:
+                        turned.append((frame, face))   # en mémoire seulement : défi libre
                     window.clear()
                     result.compute_s += time.monotonic() - t_frame
                     t_last = time.monotonic()
@@ -329,8 +359,12 @@ class Engine:
                     and result.status is not Status.TOO_DARK and result.status is not Status.NO_FACE:
                 challenge_ref = gray_pts
             if challenge_ref is not None:
-                result.status = self._challenge(frames, templates, challenge_ref, result,
-                                                should_abort, on_challenge, any_direction)
+                if any_direction and self._turn_already_done(turned, templates, challenge_ref, result):
+                    result.challenge = "libre"
+                    result.status = Status.SUCCESS
+                else:
+                    result.status = self._challenge(frames, templates, challenge_ref, result,
+                                                    should_abort, on_challenge, any_direction)
         finally:
             if pool is not None:
                 pool.shutdown(wait=True)

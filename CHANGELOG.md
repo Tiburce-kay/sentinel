@@ -13,6 +13,9 @@ numérotation [SemVer](https://semver.org/lang/fr/).
   la texture. Les trousseaux présents (KWallet, trousseau GNOME) reçoivent le mot de
   passe conservé. L'assistant affiche un mode d'emploi dès que l'option est cochée.
   Après un échec du visage, le mot de passe tapé est vérifié aussitôt (pause de 30 s).
+  Sans consigne à l'écran, on ne peut pas savoir quand tourner la tête : le geste compte
+  qu'il soit fait avant ou après l'analyse de face (essai réel du 29/11 : deux échecs,
+  la tête avait tourné trop tôt). Journal : amplitude du geste et relief mesurés.
 
 ## [0.3.0] — 2026-11-28
 

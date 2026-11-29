@@ -350,3 +350,34 @@ def test_defi_libre_visage_immobile_refuse():
     seq = [Shot(ME, 3.0)] * 60
     r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
     assert r.status.name == "CHALLENGE_FAILED"
+
+
+def test_defi_libre_tete_tournee_avant_l_analyse_de_face():
+    """Essai réel (SDDM, 29/11) : sans consigne à l'écran, la tête a tourné tout de
+    suite, avant l'analyse de face ; le défi attendait le geste après : échec. Le geste
+    fait avant compte désormais."""
+    for yaw in (25, -25):
+        seq = [Shot(ME, 3.0, yaw_deg=yaw)] * 5 + [Shot(ME, 3.0)] * 12
+        r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
+        assert r.ok and r.challenge == "libre", yaw
+        assert r.turn_max >= 0.10 and r.relief_max >= 0.05
+
+
+def test_defi_libre_photo_tournee_avant_refusee():
+    from tests.head import FLAT
+    seq = [Shot(ME, 1.8, FLAT, yaw_deg=45)] * 5 + [Shot(ME, 1.8, FLAT)] * 40
+    r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
+    assert not r.ok and r.relief_max < 0.05
+
+
+def test_defi_libre_autre_personne_tournee_avant_ne_compte_pas():
+    seq = [Shot(OTHER, 3.0, yaw_deg=25)] * 5 + [Shot(ME, 3.0)] * 40
+    r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
+    assert not r.ok
+
+
+def test_defi_tire_au_sort_geste_avant_ne_compte_pas():
+    """Ailleurs (sudo, verrouillage), le geste doit suivre la consigne affichée."""
+    seq = [Shot(ME, 3.0, yaw_deg=25)] * 5 + [Shot(ME, 3.0)] * 40
+    r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=lambda m: None)
+    assert r.status.name == "CHALLENGE_FAILED"

@@ -125,11 +125,12 @@ désactivée sur un PC portable qui voyage.
 - **Avec KDE Plasma 5** (Kubuntu 22.04 et 24.04), regardez la caméra et appuyez sur
   **Entrée sans rien taper**. Si le visage n'est pas reconnu, tapez votre mot de passe :
   il est vérifié aussitôt, sans caméra.
-- **Connexion au démarrage avec KDE Plasma** (option « Connexion au démarrage ») :
-  cliquez sur votre nom, regardez la caméra et cliquez sur **« Se connecter » sans taper
-  de mot de passe**, puis **tournez la tête d'un côté** et revenez de face. L'écran de
-  connexion de KDE n'affiche pas les consignes de Sentinel, d'où ce geste au choix. Si
-  le visage n'est pas reconnu, tapez votre mot de passe : il est vérifié aussitôt.
+- **Connexion au démarrage avec KDE Plasma** (option « Connexion au démarrage »), dans
+  une pièce éclairée : cliquez sur votre nom, puis sur la **flèche sans taper de mot de
+  passe** ; regardez la caméra, **tournez la tête d'un côté** et revenez de face, peu
+  importe dans quel ordre. L'écran de connexion de KDE n'affiche pas les consignes de
+  Sentinel, d'où ce geste au choix. Si le visage n'est pas reconnu, tapez votre mot de
+  passe : il est vérifié aussitôt.
 - **Plusieurs bureaux installés** (GNOME et KDE, par exemple) : à l'écran de connexion,
   le visage vous connecte au dernier bureau utilisé. Pour en choisir un autre, cliquez
   sur votre nom, puis sur le **bouton clé**, choisissez le bureau avec la **roue dentée**
