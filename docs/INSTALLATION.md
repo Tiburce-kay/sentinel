@@ -126,18 +126,28 @@ désactivée sur un PC portable qui voyage.
   **Entrée sans rien taper**. Si le visage n'est pas reconnu, tapez votre mot de passe :
   il est vérifié aussitôt, sans caméra.
 - **Connexion au démarrage avec KDE Plasma** (option « Connexion au démarrage »), dans
-  une pièce éclairée : cliquez sur votre nom, puis sur la **flèche sans taper de mot de
-  passe** ; regardez la caméra, **tournez la tête d'un côté** et revenez de face, peu
-  importe dans quel ordre. L'écran de connexion de KDE n'affiche pas les consignes de
-  Sentinel, d'où ce geste au choix. Si le visage n'est pas reconnu, tapez votre mot de
-  passe : il est vérifié aussitôt.
+  une pièce éclairée. L'écran de connexion de KDE n'affiche pas les consignes de
+  Sentinel ; l'assistant le rappelle quand vous cochez l'option.
+  1. Cliquez sur votre nom, puis appuyez sur **Entrée** (ou sur la flèche) **sans taper
+     de mot de passe** : Sentinel s'active.
+  2. Dès que le **voyant de la caméra** s'allume, regardez-la et **tournez légèrement la
+     tête d'un côté**, puis revenez de face.
+  3. **Patientez quelques secondes** : la vérification, puis l'ouverture de la session,
+     prennent un peu de temps.
+
+  Si le visage n'est pas reconnu, tapez votre mot de passe : il est vérifié aussitôt.
 - **Plusieurs bureaux installés** (GNOME et KDE, par exemple) : à l'écran de connexion,
   le visage vous connecte au dernier bureau utilisé. Pour en choisir un autre, cliquez
   sur votre nom, puis sur le **bouton clé**, choisissez le bureau avec la **roue dentée**
   en bas à droite, puis saisissez votre mot de passe. Votre choix est retenu pour les
   connexions suivantes.
 
-  Bon à savoir, sans rapport avec Sentinel : en ouvrant sa session, KDE Plasma recopie
+  Bon à savoir, sans rapport avec Sentinel : **le verrouillage de GNOME (Super+L) ne
+  fonctionne qu'avec l'écran de connexion de GNOME (GDM)**. Si vous utilisez celui de KDE
+  (SDDM) pour ouvrir une session GNOME, GNOME ne peut pas se verrouiller. Pour revenir à
+  GDM : `sudo dpkg-reconfigure gdm3`, choisissez `gdm3`, puis redémarrez.
+
+  Autre effet de bord : en ouvrant sa session, KDE Plasma recopie
   ses icônes, son curseur et sa police dans les réglages de GNOME. De retour sous GNOME,
   pour retrouver les vôtres :
   ```bash

@@ -312,11 +312,16 @@ def lock_unsupported_text() -> str:
 
 # Écran de connexion de KDE (SDDM) : il n'affiche pas les consignes de Sentinel, d'où un
 # mode d'emploi, rappelé dès que l'option est cochée et à la fin de l'assistant.
-KDE_LOGIN_HELP = ("Au démarrage, dans une pièce éclairée : cliquez sur votre nom, puis sur "
-                  "la flèche sans taper de mot de passe ; regardez la caméra, tournez la tête "
-                  "d'un côté et revenez de face, peu importe dans quel ordre. L'écran de "
-                  "connexion de KDE n'affiche pas les consignes de Sentinel. Si le visage "
-                  "n'est pas reconnu, tapez votre mot de passe : il est vérifié aussitôt.")
+KDE_LOGIN_STEPS = ("1. Cliquez sur votre nom, puis appuyez sur Entrée (ou sur la flèche) sans "
+                   "taper de mot de passe : Sentinel s'active.\n"
+                   "2. Dès que le voyant de la caméra s'allume, regardez-la et tournez "
+                   "légèrement la tête d'un côté, puis revenez de face.\n"
+                   "3. Patientez quelques secondes : la vérification, puis l'ouverture de la "
+                   "session, prennent un peu de temps.")
+KDE_LOGIN_HELP = ("Mode d'emploi au démarrage, dans une pièce éclairée (l'écran de connexion de "
+                  f"KDE n'affiche pas les consignes de Sentinel) :\n{KDE_LOGIN_STEPS}\n"
+                  "Si le visage n'est pas reconnu, tapez votre mot de passe : il est vérifié "
+                  "aussitôt.")
 
 
 def login_unsupported_text() -> str:
@@ -345,6 +350,35 @@ class PasswordRow:
 
     def set_text(self, text: str) -> None:
         self._entry.set_text(text)
+
+
+def info_dialog(parent: Gtk.Window, heading: str, body: str, accept: str, on_cancel) -> None:
+    """Message important à lire avant de valider un choix : « Annuler » le retire."""
+    def respond(_d, response):
+        if response not in ("ok", Gtk.ResponseType.OK):
+            on_cancel()
+
+    if hasattr(Adw, "AlertDialog") or hasattr(Adw, "MessageDialog"):
+        modern = hasattr(Adw, "AlertDialog")
+        dialog = (Adw.AlertDialog(heading=heading, body=body) if modern
+                  else Adw.MessageDialog(transient_for=parent, heading=heading, body=body))
+        dialog.add_response("cancel", "Annuler")
+        dialog.add_response("ok", accept)
+        dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("ok")
+        dialog.connect("response", respond)
+        dialog.present(parent) if modern else dialog.present()
+        return
+    dialog = Gtk.MessageDialog(transient_for=parent, modal=True, text=heading, secondary_text=body,
+                               message_type=Gtk.MessageType.INFO)
+    dialog.add_button("Annuler", Gtk.ResponseType.CANCEL)
+    dialog.add_button(accept, Gtk.ResponseType.OK)
+
+    def done(d, response):
+        d.destroy()
+        respond(d, response)
+    dialog.connect("response", done)
+    dialog.present()
 
 
 def confirm_dialog(parent: Gtk.Window, heading: str, body: str, extra: Gtk.Widget,
@@ -582,11 +616,10 @@ class Wizard(Adw.ApplicationWindow):
             self.use_login.disable(login_unsupported_text() if self.lock_ok else lock_unsupported_text())
         # Mode d'emploi de la connexion au démarrage sous KDE, affiché quand l'option
         # est cochée.
-        self.kde_login_help = Gtk.Label(label=f"Mode d'emploi. {KDE_LOGIN_HELP}", wrap=True, xalign=0,
-                                        visible=False)
+        self.kde_login_help = Gtk.Label(label=KDE_LOGIN_HELP, wrap=True, xalign=0, visible=False)
         self.kde_login_help.add_css_class("dim-label")
         if desktop_name() == "KDE Plasma" and self.login_ok:
-            self.use_login.on_toggled(self.kde_login_help.set_visible)
+            self.use_login.on_toggled(self._kde_login_toggled)
         if self.lock_ok and not desktop_name() and 0 < gnome_major() < 45:
             self.use_lock.row.set_subtitle(f"Déverrouiller la session déjà ouverte. {OLD_GNOME_NOTE}")
         box.append(uses)
@@ -805,6 +838,18 @@ class Wizard(Adw.ApplicationWindow):
             base = f"{KDE_LOGIN_HELP}\n\n{base}"
         self.done_status.set_description(f"{message}\n\n{base}" if message else base)
         self._show("done")
+
+    def _kde_login_toggled(self, active: bool) -> None:
+        """Connexion au démarrage cochée sous KDE : mode d'emploi affiché, et confirmé par
+        une fenêtre, car cet écran n'affichera aucune consigne."""
+        self.kde_login_help.set_visible(active)
+        if active and self.stack.get_visible_child_name() == "confirm":
+            info_dialog(self, "Connexion au démarrage avec votre visage",
+                        "L'écran de connexion de KDE n'affiche pas les consignes de Sentinel. "
+                        f"Pour vous connecter avec votre visage :\n\n{KDE_LOGIN_STEPS}\n\n"
+                        "Faites-le dans une pièce éclairée. Si le visage n'est pas reconnu, "
+                        "tapez votre mot de passe.",
+                        "J'ai compris", lambda: self.use_login.set_active(False))
 
     def _open_settings(self) -> None:
         """Modifier les usages sans refaire l'enregistrement du visage."""
