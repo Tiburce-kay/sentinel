@@ -125,16 +125,25 @@ class Engine:
     # --- Authentification -----------------------------------------------------
 
     def _challenge(self, frames, templates: np.ndarray, ref_pts: np.ndarray, result: AuthResult,
-                   should_abort, on_challenge) -> Status:
+                   should_abort, on_challenge, any_direction: bool = False) -> Status:
         """Défi adaptatif au risque : « tournez la tête vers votre gauche/droite », tiré
         au sort. Une vidéo préenregistrée ne peut pas deviner la direction ; une photo
         qu'on incline n'a pas de relief (parallaxe du nez, voir geometry.py) ; et le
         visage doit rester reconnu pendant le geste."""
         a, ec = self.cfg.auth, self.cfg.enroll
-        direction = self.choose(("gauche", "droite"))
-        result.challenge = direction
-        if on_challenge is not None:
-            on_challenge(f"Tournez la tête vers votre {direction}")
+        if any_direction:
+            # Écran qui n'affiche pas les consignes (connexion de KDE, SDDM) : un côté au
+            # choix. Le relief bloque toujours une photo ; une vidéo n'est plus arrêtée
+            # par le tirage au sort, seulement par la texture (docs/CONCEPTION.md).
+            direction = "un côté"
+            result.challenge = "libre"
+            if on_challenge is not None:
+                on_challenge("Tournez la tête d'un côté, puis revenez de face")
+        else:
+            direction = self.choose(("gauche", "droite"))
+            result.challenge = direction
+            if on_challenge is not None:
+                on_challenge(f"Tournez la tête vers votre {direction}")
         sign = 1.0 if direction == "gauche" else -1.0
         ref = Pose.of(ref_pts)
         deadline = time.monotonic() + a.challenge_timeout_s
@@ -148,7 +157,8 @@ class Engine:
             if face is None:
                 continue
             pts = landmarks(face.raw)
-            dy = (Pose.of(pts).yaw - ref.yaw) * sign
+            dy = Pose.of(pts).yaw - ref.yaw
+            dy = abs(dy) if any_direction else dy * sign
             # Mauvais sens : seulement s'il est net (1,5 fois l'angle demandé) et confirmé
             # sur deux images d'affilée. Un petit mouvement réflexe au moment où la
             # consigne s'affiche ne fait pas échouer (essai réel du 26/11), mais une
@@ -194,7 +204,8 @@ class Engine:
                      liveness_threshold: float | None = None,
                      reference_pose: tuple[float, float] | None = None,
                      should_abort: Callable[[], bool] | None = None,
-                     on_challenge: Callable[[str], None] | None = None) -> AuthResult:
+                     on_challenge: Callable[[str], None] | None = None,
+                     any_direction: bool = False) -> AuthResult:
         """Accepte quand `window_frames` images CONSÉCUTIVES montrent chacune un visage
         de qualité, reconnu comme le bon, ET que la moyenne de leurs scores de vivant
         dépasse le seuil.
@@ -319,7 +330,7 @@ class Engine:
                 challenge_ref = gray_pts
             if challenge_ref is not None:
                 result.status = self._challenge(frames, templates, challenge_ref, result,
-                                                should_abort, on_challenge)
+                                                should_abort, on_challenge, any_direction)
         finally:
             if pool is not None:
                 pool.shutdown(wait=True)

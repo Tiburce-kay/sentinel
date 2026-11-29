@@ -80,8 +80,8 @@ Un seul paquet pour toute la famille Debian **à partir d'Ubuntu 22.04 et Debian
 |---|---|---|---|---|
 | GNOME 45 et plus (Ubuntu 24.04+, Debian 13+, Kali) | ✅ | ✅ | ✅ | ✅ |
 | GNOME 42 à 44 (Ubuntu 22.04, Debian 12) | ✅ | ✅ | ✅ | — le champ reste affiché |
-| KDE Plasma 6 (Kubuntu 25.04+, Debian 13, Kali) | ✅ | ✅ vérification lancée toute seule, mot de passe toujours disponible | prévu | — |
-| KDE Plasma 5 (Kubuntu 22.04 et 24.04) | ✅ | ✅ regarder la caméra puis Entrée, champ vide | prévu | — |
+| KDE Plasma 6 (Kubuntu 25.04+, Debian 13, Kali) | ✅ | ✅ vérification lancée toute seule, mot de passe toujours disponible | 🧪 en essai : tête tournée d'un côté au choix | — |
+| KDE Plasma 5 (Kubuntu 22.04 et 24.04) | ✅ | ✅ regarder la caméra puis Entrée, champ vide | 🧪 en essai : tête tournée d'un côté au choix | — |
 | Autres bureaux (Xfce, Cinnamon…) | ✅ | — | — | — |
 
 Sur Ubuntu 20.04, Debian 11 ou plus ancien, ou sur un processeur ARM, `apt` refuse

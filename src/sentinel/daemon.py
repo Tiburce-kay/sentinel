@@ -56,8 +56,12 @@ def realistic_threshold(enroll_threshold: float, scores: list[float], cfg) -> fl
     return float(np.clip(min(enroll_threshold, real), lc.floor, lc.ceiling))
 
 
-# Piles où le visage passe avant le mot de passe à chaque tentative (Plasma 5).
-PAUSE_SERVICES = ("kde",)
+# Piles où le visage passe avant le mot de passe à chaque tentative (Plasma 5,
+# connexion de KDE).
+PAUSE_SERVICES = ("kde", "sddm")
+# Écrans qui n'affichent pas les consignes de Sentinel (connexion de KDE : SDDM 0.19 ne
+# les transmet pas, le thème Breeze ne les affiche pas) : défi d'un côté au choix.
+ANY_DIRECTION_SERVICES = ("sddm",)
 
 SERVICES = {
     "sudo": "sudo", "sudo-i": "sudo", "polkit-1": "sudo",
@@ -316,7 +320,7 @@ class Handler(socketserver.StreamRequestHandler):
                     should_abort=lambda: st.skip_pending(user),
                     # Toujours fourni : le défi est exigé même si le client n'affiche pas
                     # les messages (il échouera alors, faute de geste).
-                    on_challenge=challenge)
+                    on_challenge=challenge, any_direction=service in ANY_DIRECTION_SERVICES)
         finally:
             st.camera_lock.release()
             st.consume_skip(user)

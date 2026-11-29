@@ -313,3 +313,37 @@ def test_plasma6_pile_parallele_kde_fingerprint(built, tmp_path, reply, accepted
 def test_visage_en_pause_silencieux_et_mot_de_passe_immediat(built, tmp_path):
     out, _ = run(built, tmp_path, [{"ok": False, "status": "paused", "message": "pause"}], then="pam_permit.so")
     assert "résultat PAM : Success" in out and "[message]" not in out
+
+
+@needs_exec
+@pytest.mark.parametrize("reply, password_ok, accepted, keyring_gets_secret", [
+    ([{"ok": True, "status": "success", "authtok": "le-secret"}], False, True, True),   # visage
+    ([{"ok": False, "status": "challenge_failed", "message": "défi"}], True, True, False),  # mot de passe
+    ([{"ok": False, "status": "challenge_failed", "message": "défi"}], False, False, False),
+    (None, True, True, False),                                                         # service arrêté
+])
+def test_connexion_kde_disposition_reelle(built, tmp_path, reply, password_ok, accepted, keyring_gets_secret):
+    """Disposition produite par sentinel-pam pour SDDM, exécutée par une vraie pile PAM :
+    le trousseau (ici un espion pam_exec) reçoit le mot de passe rendu par Sentinel, et un
+    échec du visage saute exactement jusqu'au mot de passe."""
+    from sentinel.pamconf import enable_login
+    sock, conf, spy, seen = tmp_path / "s.sock", tmp_path / "conf", tmp_path / "spy.sh", tmp_path / "seen"
+    conf.mkdir()
+    spy.write_text(f"#!/bin/sh\ncat > {seen}\n")
+    spy.chmod(0o755)
+    text = enable_login("@include common-auth\n", keyrings=[f"pam_exec.so expose_authtok quiet {spy}"])
+    text = (text.replace("pam_sentinel.so", f"{built}/pam_sentinel.so socket={sock} timeout=3", 1)
+                .replace("@include common-auth", f"auth required {'pam_permit.so' if password_ok else 'pam_deny.so'}")
+                .replace("auth\toptional\tpam_sentinel.so notify", "#"))
+    (conf / "sddm").write_text(text)
+    fake = FakeService(sock, reply) if reply is not None else None
+    try:
+        p = subprocess.run([str(built / "pam-harness"), str(conf), "sddm", "alice"],
+                           capture_output=True, text=True, timeout=15)
+    finally:
+        if fake:
+            fake.close()
+        sock.unlink(missing_ok=True)
+    assert ("Success" in p.stdout) is accepted, p.stdout
+    got = seen.read_text().rstrip("\0") if seen.exists() else None
+    assert (got == "le-secret") is keyring_gets_secret

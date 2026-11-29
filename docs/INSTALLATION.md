@@ -22,7 +22,7 @@ Ce que Sentinel fait dépend de votre bureau, que l'assistant détecte tout seul
 |---|---|
 | GNOME 45 ou plus récent | `sudo`, écran de verrouillage, connexion au démarrage, avec le champ du mot de passe masqué et un bouton clé |
 | GNOME 42 à 44 (Ubuntu 22.04, Debian 12) | la même chose, mais le champ du mot de passe reste affiché pendant la vérification |
-| KDE Plasma | `sudo` et écran de verrouillage ; la connexion au démarrage passe par le mot de passe |
+| KDE Plasma | `sudo`, écran de verrouillage, connexion au démarrage (voir le mode d'emploi plus bas) |
 | Autres bureaux (Xfce, Cinnamon…) | `sudo` |
 
 **N'installez pas d'autre bureau pour Sentinel** : rien d'autre n'est nécessaire.
@@ -125,6 +125,11 @@ désactivée sur un PC portable qui voyage.
 - **Avec KDE Plasma 5** (Kubuntu 22.04 et 24.04), regardez la caméra et appuyez sur
   **Entrée sans rien taper**. Si le visage n'est pas reconnu, tapez votre mot de passe :
   il est vérifié aussitôt, sans caméra.
+- **Connexion au démarrage avec KDE Plasma** (option « Connexion au démarrage ») :
+  cliquez sur votre nom, regardez la caméra et cliquez sur **« Se connecter » sans taper
+  de mot de passe**, puis **tournez la tête d'un côté** et revenez de face. L'écran de
+  connexion de KDE n'affiche pas les consignes de Sentinel, d'où ce geste au choix. Si
+  le visage n'est pas reconnu, tapez votre mot de passe : il est vérifié aussitôt.
 - **Plusieurs bureaux installés** (GNOME et KDE, par exemple) : à l'écran de connexion,
   le visage vous connecte au dernier bureau utilisé. Pour en choisir un autre, cliquez
   sur votre nom, puis sur le **bouton clé**, choisissez le bureau avec la **roue dentée**

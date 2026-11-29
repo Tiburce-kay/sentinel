@@ -264,14 +264,27 @@ auth    required        pam_succeed_if.so user != root quiet_success
 """
 
 
-def test_sddm_recoit_seulement_la_ligne_mot_de_passe_correct(tmp_path):
-    """Écran de connexion de KDE : jamais de visage (pas encore), mais la ligne « notify »,
-    sans laquelle le visage serait refusé jusqu'au premier mot de passe saisi ailleurs."""
-    from sentinel.pamconf import NOTIFY_LINE, sync
+def test_sddm_connexion_par_le_visage_avec_les_trousseaux_presents(tmp_path, monkeypatch):
+    """Connexion de KDE : branche « visage » avant le mot de passe, avec seulement les
+    trousseaux présents sur le système (sans tiret : les sauts de PAM restent justes)."""
+    import sentinel.pamconf as pc
+    monkeypatch.setattr(pc, "module_present", lambda name: name == "pam_kwallet5.so")
     (tmp_path / "sddm").write_text(SDDM)
-    sync(sudo=False, screen=True, pam_dir=tmp_path, kde_locker=False)
+    pc.sync(sudo=False, screen=True, pam_dir=tmp_path, kde_locker=False)
     lines = (tmp_path / "sddm").read_text().splitlines()
-    assert [l for l in lines if "pam_sentinel" in l] == [NOTIFY_LINE]
-    assert lines.index(NOTIFY_LINE) == lines.index("@include common-auth") + 1
-    sync(sudo=False, screen=False, pam_dir=tmp_path, kde_locker=False)
+    i = lines.index("@include common-auth")
+    assert lines[i - 3:i] == [
+        f"auth\t[success=ok default=2]\tpam_sentinel.so\t\t{pc.MARK}",
+        f"auth\toptional\tpam_kwallet5.so\t\t{pc.MARK}",
+        f"auth\t[success=done default=die]\tpam_permit.so\t{pc.MARK}"]
+    assert lines[i + 1] == pc.NOTIFY_LINE
+    assert not any("pam_gnome_keyring" in l and pc.MARK in l for l in lines)   # absent du système
+    pc.sync(sudo=False, screen=False, pam_dir=tmp_path, kde_locker=False)
     assert (tmp_path / "sddm").read_text() == SDDM
+
+
+def test_sddm_sans_trousseau_saut_d_une_ligne(tmp_path, monkeypatch):
+    import sentinel.pamconf as pc
+    monkeypatch.setattr(pc, "module_present", lambda name: False)
+    out = pc.enable_login(SDDM)
+    assert f"auth\t[success=ok default=1]\tpam_sentinel.so\t\t{pc.MARK}" in out.splitlines()

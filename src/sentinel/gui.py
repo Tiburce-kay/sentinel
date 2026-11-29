@@ -242,6 +242,11 @@ class SwitchRow:
     def set_active(self, value: bool) -> None:
         (self._switch or self.row).set_active(value)
 
+    def on_toggled(self, callback) -> None:
+        """callback(actif) à chaque changement de l'interrupteur."""
+        widget = self._switch or self.row
+        widget.connect("notify::active", lambda w, _p: callback(w.get_active()))
+
     def disable(self, subtitle: str) -> None:
         """Option indisponible sur ce système : éteinte, grisée, avec l'explication."""
         self.set_active(False)
@@ -258,7 +263,7 @@ def screen_support() -> tuple[bool, bool]:
     if desktop_name() == "KDE Plasma":
         # Plasma 5 sans /etc/pam.d/kde : le paquet le crée à l'installation (pamconf).
         from .pamconf import kde_locker_present
-        return (pam / "kde").exists() or kde_locker_present(), False
+        return (pam / "kde").exists() or kde_locker_present(), (pam / "sddm").exists()
     gdm = (pam / "gdm-password").exists() and not desktop_name()
     return gdm, gdm
 
@@ -303,6 +308,15 @@ def lock_unsupported_text() -> str:
     return (f"Pas encore disponible {where} : seuls GNOME et KDE Plasma sont pris en charge. "
             "Votre visage sert ici aux commandes administrateur (sudo). Aucune installation "
             "supplémentaire n'est nécessaire.")
+
+
+# Écran de connexion de KDE (SDDM) : il n'affiche pas les consignes de Sentinel, d'où un
+# mode d'emploi, rappelé dès que l'option est cochée et à la fin de l'assistant.
+KDE_LOGIN_HELP = ("Au démarrage : cliquez sur votre nom, regardez la caméra et cliquez sur "
+                  "« Se connecter » sans taper de mot de passe, puis tournez la tête d'un "
+                  "côté et revenez de face. L'écran de connexion de KDE n'affiche pas les "
+                  "consignes de Sentinel. Si le visage n'est pas reconnu, tapez votre mot de "
+                  "passe : il est vérifié aussitôt.")
 
 
 def login_unsupported_text() -> str:
@@ -566,9 +580,17 @@ class Wizard(Adw.ApplicationWindow):
             self.use_lock.disable(lock_unsupported_text())
         if not self.login_ok:
             self.use_login.disable(login_unsupported_text() if self.lock_ok else lock_unsupported_text())
+        # Mode d'emploi de la connexion au démarrage sous KDE, affiché quand l'option
+        # est cochée.
+        self.kde_login_help = Gtk.Label(label=f"Mode d'emploi. {KDE_LOGIN_HELP}", wrap=True, xalign=0,
+                                        visible=False)
+        self.kde_login_help.add_css_class("dim-label")
+        if desktop_name() == "KDE Plasma" and self.login_ok:
+            self.use_login.on_toggled(self.kde_login_help.set_visible)
         if self.lock_ok and not desktop_name() and 0 < gnome_major() < 45:
             self.use_lock.row.set_subtitle(f"Déverrouiller la session déjà ouverte. {OLD_GNOME_NOTE}")
         box.append(uses)
+        box.append(self.kde_login_help)   # juste sous l'option qu'il explique
         self.confirm_group = confirm = Adw.PreferencesGroup(
             title="Confirmation",
             description="Saisissez votre mot de passe pour autoriser l'enregistrement de votre visage.")
@@ -779,6 +801,8 @@ class Wizard(Adw.ApplicationWindow):
             message = f"Activation impossible : {message}"
         base = ("Seules des empreintes chiffrées sont conservées, jamais d'image. "
                 "Vous pouvez relancer cet assistant pour modifier vos choix.")
+        if desktop_name() == "KDE Plasma" and self.use_login.get_active():
+            base = f"{KDE_LOGIN_HELP}\n\n{base}"
         self.done_status.set_description(f"{message}\n\n{base}" if message else base)
         self._show("done")
 

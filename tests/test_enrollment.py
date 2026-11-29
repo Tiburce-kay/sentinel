@@ -327,3 +327,26 @@ def test_defi_mouvement_reflexe_dans_l_autre_sens_tolere():
            + [Shot(ME, -0.5)] * 2 + [Shot(ME, -0.5, yaw_deg=-25)] * 4)
     r = challenge_engine("droite").authenticate(seq, T1, on_challenge=lambda m: None)
     assert r.ok
+
+
+# --- Défi « d'un côté au choix » (connexion de KDE : consignes non affichées) ----------
+
+def test_defi_libre_accepte_les_deux_cotes():
+    for yaw in (25, -25):
+        seq = [Shot(ME, 3.0)] * 10 + [Shot(ME, 3.0, yaw_deg=yaw)] * 5
+        r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
+        assert r.ok and r.challenge == "libre", yaw
+
+
+def test_defi_libre_photo_toujours_refusee():
+    from tests.head import FLAT
+    for yaw in (45, -45):
+        seq = [Shot(ME, 1.8, FLAT)] * 10 + [Shot(ME, 1.8, FLAT, yaw_deg=yaw)] * 40
+        r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
+        assert r.status.name == "CHALLENGE_FAILED", yaw
+
+
+def test_defi_libre_visage_immobile_refuse():
+    seq = [Shot(ME, 3.0)] * 60
+    r = challenge_engine().authenticate(seq, T1, on_challenge=lambda m: None, any_direction=True)
+    assert r.status.name == "CHALLENGE_FAILED"

@@ -38,10 +38,14 @@ SERVICES = ("sudo", "sudo-i", "polkit-1", "gdm-password", "kde", "kde-fingerprin
 # la saisie. Avec Plasma 6, le visage prend place dans cette pile parallèle, juste
 # avant l'empreinte digitale : le mot de passe reste disponible à tout moment.
 SCREEN_SERVICES = ("gdm-password", "kde", "kde-fingerprint", "sddm")
-# Écrans de connexion sans visage (pour l'instant) : seule la ligne « mot de passe
-# correct » y est ajoutée, pour que Sentinel sache qu'un mot de passe a été saisi depuis
-# le démarrage (règle « mot de passe au premier déverrouillage »).
-NOTIFY_ONLY_SERVICES = ("sddm",)
+# Écrans de connexion sans visage : seule la ligne « mot de passe correct » y est
+# ajoutée, pour que Sentinel sache qu'un mot de passe a été saisi depuis le démarrage.
+NOTIFY_ONLY_SERVICES: tuple[str, ...] = ()
+# Connexion de KDE (SDDM) : visage, puis trousseaux ouverts avec le mot de passe rendu
+# par Sentinel (KWallet, trousseau GNOME), comme pour GDM.
+LOGIN_KEYRING_SERVICES = ("sddm",)
+KEYRING_MODULES = ("pam_kwallet5.so", "pam_kwallet.so", "pam_gnome_keyring.so")
+KEYRING_IN_FILE = re.compile(r"^\s*-?auth\s+optional\s+(pam_kwallet5?\.so|pam_gnome_keyring\.so)\b")
 FPRINT = re.compile(r"^\s*-?auth\s+\S+\s+pam_fprintd\.so\b")
 # Succès du visage : saute l'empreinte digitale (ligne suivante) ; échec : l'empreinte
 # est essayée comme avant.
@@ -117,6 +121,34 @@ def create_kde_from_other(pam_dir: Path) -> bool:
     return True
 
 
+def module_present(name: str) -> bool:
+    return any(Path(d, name).exists() for d in MODULE_DIRS)
+
+
+def enable_login(text: str, keyrings: list[str] | None = None) -> str:
+    """Connexion de KDE (SDDM) : visage d'abord ; en cas de succès, les trousseaux du
+    fichier (présents sur le système) reçoivent le mot de passe rendu par Sentinel, puis
+    la pile s'arrête ; en cas d'échec, saut vers le mot de passe habituel.
+
+    Les lignes « -auth » ignorées faute de module ne comptent pas dans les sauts de PAM :
+    seuls les trousseaux réellement présents sont recopiés, sans tiret, pour que le saut
+    « default=N » tombe toujours sur « @include common-auth »."""
+    if is_enabled(text):
+        return text
+    lines = text.splitlines()
+    idx = [i for i, line in enumerate(lines) if INCLUDE.match(line)]
+    if len(idx) != 1:
+        raise PamConfError("disposition non prise en charge : « @include common-auth » attendu une seule fois")
+    if keyrings is None:
+        found = [m.group(1) for line in lines if (m := KEYRING_IN_FILE.match(line))]
+        keyrings = [mod for mod in dict.fromkeys(found) if module_present(mod)]
+    branch = ([f"auth\t[success=ok default={len(keyrings) + 1}]\tpam_sentinel.so\t\t{MARK}"]
+              + [f"auth\toptional\t{mod}\t\t{MARK}" for mod in keyrings]
+              + [f"auth\t[success=done default=die]\tpam_permit.so\t{MARK}"])
+    i = idx[0]
+    return "\n".join(lines[:i] + branch + [lines[i], NOTIFY_LINE] + lines[i + 1:]) + "\n"
+
+
 def enable_parallel(text: str) -> str:
     """kde-fingerprint (Plasma 6) : visage juste avant pam_fprintd."""
     if is_enabled(text):
@@ -146,6 +178,8 @@ def layout(service: str, text: str, pam_dir: Path) -> str:
     """Texte activé pour un service, selon sa nature."""
     if service == "kde-fingerprint":
         return enable_parallel(text)
+    if service in LOGIN_KEYRING_SERVICES:
+        return enable_login(text)
     if service in NOTIFY_ONLY_SERVICES or (service == "kde" and (pam_dir / "kde-fingerprint").exists()):
         return enable_notify_only(text)
     keyring = service in KEYRING_SERVICES and keyring_module_present()

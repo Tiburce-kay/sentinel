@@ -436,3 +436,16 @@ def test_defi_systematique_exige_par_le_service(service):
         assert c.call("authenticate", service="sudo")["status"] == "challenge_failed"
         service.scenes = [Shot(ME, 3.0)] * 10 + [Shot(ME, 3.0, yaw_deg=25)] * 5  # tourne
         assert c.call("authenticate", service="sudo")["ok"]
+
+
+def test_connexion_kde_defi_libre_et_les_autres_services_tirent_au_sort(service, monkeypatch):
+    enroll(service, uses={"login": True})
+    service.cfg.liveness.challenge_always = True
+    service.engine.choose = lambda options: "gauche"
+    monkeypatch.setattr(d, "user_has_session", lambda uid: False)          # écran de connexion
+    as_root(service, monkeypatch)
+    turn_right = [Shot(ME, 3.0)] * 10 + [Shot(ME, 3.0, yaw_deg=-25)] * 5
+    service.scenes = turn_right
+    with service.client() as c:
+        assert c.call("authenticate", user="alice", service="sddm")["ok"]           # côté libre
+        assert c.call("authenticate", user="alice", service="sudo")["status"] == "challenge_failed"

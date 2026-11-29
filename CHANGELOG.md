@@ -3,6 +3,17 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
 numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Ajouté
+- **Connexion au démarrage par le visage sous KDE (SDDM).** L'écran de connexion de KDE
+  n'affiche pas les consignes de Sentinel : SDDM 0.19 ne les transmet pas, et le thème
+  Breeze ne les affiche pas. Le défi y accepte donc un mouvement de tête **d'un côté au
+  choix** : une photo reste refusée (relief), mais une vidéo n'est plus arrêtée que par
+  la texture. Les trousseaux présents (KWallet, trousseau GNOME) reçoivent le mot de
+  passe conservé. L'assistant affiche un mode d'emploi dès que l'option est cochée.
+  Après un échec du visage, le mot de passe tapé est vérifié aussitôt (pause de 30 s).
+
 ## [0.3.0] — 2026-11-28
 
 ### Sécurité
