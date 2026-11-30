@@ -10,6 +10,13 @@ numérotation [SemVer](https://semver.org/lang/fr/).
   à 41 et le seuil était à 40, alors que le modèle de vivant y restait fiable
   (docs/CALIBRATION.md). Le seuil passe à **25**, et Sentinel attend **2 s** au lieu
   d'une avant de conclure au noir, le temps que la webcam règle son exposition.
+### Changé
+- **Vérification plus rapide** : la consigne de mouvement de tête est donnée dès que le
+  visage apparaît, et le geste fait pendant l'analyse compte. Avant, Sentinel analysait
+  d'abord le visage de face, puis affichait la consigne et attendait le geste. Côté tiré
+  au sort et contrôle du relief inchangés.
+- Journal : temps d'attente de la caméra et temps de calcul de chaque vérification.
+
 - Page finale de l'assistant : elle précise que Sentinel indique le côté vers lequel
   tourner la tête.
 

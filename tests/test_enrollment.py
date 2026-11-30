@@ -256,14 +256,14 @@ def test_vrai_visage_au_score_eleve_relève_le_defi_systematique():
     asked = []
     seq = [Shot(ME, 3.0)] * 10 + [Shot(ME, 3.0, yaw_deg=25)] * 5
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["tournez la tête vers votre gauche"] and r.ok and r.challenge == "gauche"
+    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"] and r.ok and r.challenge == "gauche"
 
 
 def test_score_limite_defi_reussi_dans_le_bon_sens():
     asked = []
     seq = [Shot(ME, -0.5)] * 10 + [Shot(ME, -0.5, yaw_deg=25)] * 5
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["tournez la tête vers votre gauche"] and r.ok
+    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"] and r.ok
 
 
 def test_defi_mauvais_sens_refuse():
@@ -305,7 +305,7 @@ def test_zone_grise_sous_le_seuil_defi_plutot_que_refus():
     e = challenge_engine("gauche")
     e.cfg.auth.challenge_after_s = 0.0
     r = e.authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["tournez la tête vers votre gauche"] and r.ok
+    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"] and r.ok
 
 
 def test_zone_grise_photo_toujours_refusee():
@@ -376,8 +376,25 @@ def test_defi_libre_autre_personne_tournee_avant_ne_compte_pas():
     assert not r.ok
 
 
-def test_defi_tire_au_sort_geste_avant_ne_compte_pas():
-    """Ailleurs (sudo, verrouillage), le geste doit suivre la consigne affichée."""
-    seq = [Shot(ME, 3.0, yaw_deg=25)] * 5 + [Shot(ME, 3.0)] * 40
+def test_consigne_des_l_apparition_du_visage_geste_pendant_l_analyse():
+    """30/11 : vérification jugée trop longue. La consigne est donnée dès que le visage
+    apparaît ; le geste fait pendant l'analyse compte, sans attente supplémentaire."""
+    asked = []
+    seq = [Shot(ME, 3.0)] * 2 + [Shot(ME, 3.0, yaw_deg=25)] * 4 + [Shot(ME, 3.0)] * 12
+    r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
+    assert r.ok and r.challenge == "gauche"
+    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"]   # une seule fois
+    assert r.frames <= 18                                    # aucune image attendue en plus
+
+
+def test_geste_anticipe_du_mauvais_cote_ne_compte_pas():
+    seq = [Shot(ME, 3.0)] * 2 + [Shot(ME, 3.0, yaw_deg=-25)] * 4 + [Shot(ME, 3.0)] * 40
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=lambda m: None)
-    assert r.status.name == "CHALLENGE_FAILED"
+    assert not r.ok
+
+
+def test_photo_tournee_pendant_l_analyse_refusee():
+    from tests.head import FLAT
+    seq = [Shot(ME, 1.8, FLAT)] * 2 + [Shot(ME, 1.8, FLAT, yaw_deg=45)] * 4 + [Shot(ME, 1.8, FLAT)] * 40
+    r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=lambda m: None)
+    assert not r.ok

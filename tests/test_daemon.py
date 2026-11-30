@@ -277,7 +277,7 @@ def test_defi_transmis_au_client_et_echec_compte(service):
         c._send({"op": "authenticate", "service": "sudo", "progress": True})
         lines = [c._recv() for _ in range(3)]
     assert lines[0] == {"event": "camera"}
-    assert lines[1] == {"event": "challenge", "message": "tournez la tête vers votre droite"}
+    assert lines[1] == {"event": "challenge", "message": "tournez la tête vers votre droite, puis revenez de face"}
     assert lines[2]["status"] == "challenge_failed"
     assert service.store.failures("alice") == 1
 

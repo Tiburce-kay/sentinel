@@ -352,7 +352,7 @@ class Handler(socketserver.StreamRequestHandler):
         # Mesures numériques uniquement (aucune image) : comprendre un refus a posteriori.
         log.info("authentification user=%s service=%s résultat=%s durée=%.2fs images=%d ignorées=%d "
                  "similarité=%.2f vivant[fenêtre max=%s, min=%s, médiane=%s, max=%s] seuil=%.2f défi=%s "
-                 "geste=%.2f relief=%.2f rejets=%s lumière_visage=%s",
+                 "geste=%.2f relief=%.2f rejets=%s lumière_visage=%s caméra=%.2fs calcul=%.2fs",
                  user, service, res.status.name, res.elapsed_s, res.frames, res.skipped_pose,
                  res.best_similarity,
                  f"{res.window_liveness:+.2f}" if res.window_liveness > float("-inf") else "-",
@@ -360,7 +360,8 @@ class Handler(socketserver.StreamRequestHandler):
                  f"{max(lv):+.2f}" if lv else "-", res.liveness_threshold, res.challenge or "-",
                  res.turn_max, res.relief_max,
                  ",".join(f"{k}:{v}" for k, v in sorted(res.rejected.items(), key=lambda kv: -kv[1])) or "-",
-                 f"{float(np.median(res.face_brightness)):.0f}" if res.face_brightness else "-")
+                 f"{float(np.median(res.face_brightness)):.0f}" if res.face_brightness else "-",
+                 res.camera_s, res.compute_s)
         message = SUCCESS_MESSAGES.get(use, res.message) if res.ok else res.message
         reply = {"ok": res.ok, "status": res.status.name.lower(), "message": message,
                  "elapsed": round(res.elapsed_s, 2)}

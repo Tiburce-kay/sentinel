@@ -75,6 +75,12 @@ ADVICE = {
 }
 
 
+def challenge_message(direction: str) -> str:
+    if direction == "un côté":
+        return "tournez la tête d'un côté, puis revenez de face"
+    return f"tournez la tête vers votre {direction}, puis revenez de face"
+
+
 @dataclass
 class AuthResult:
     status: Status
@@ -131,7 +137,8 @@ class Engine:
     # --- Authentification -----------------------------------------------------
 
     def _challenge(self, frames, templates: np.ndarray, ref_pts: np.ndarray, result: AuthResult,
-                   should_abort, on_challenge, any_direction: bool = False) -> Status:
+                   should_abort, on_challenge, any_direction: bool = False,
+                   direction: str | None = None, announce: bool = True) -> Status:
         """Défi adaptatif au risque : « tournez la tête vers votre gauche/droite », tiré
         au sort. Une vidéo préenregistrée ne peut pas deviner la direction ; une photo
         qu'on incline n'a pas de relief (parallaxe du nez, voir geometry.py) ; et le
@@ -143,13 +150,11 @@ class Engine:
             # par le tirage au sort, seulement par la texture (docs/CONCEPTION.md).
             direction = "un côté"
             result.challenge = "libre"
-            if on_challenge is not None:
-                on_challenge("tournez la tête d'un côté, puis revenez de face")
         else:
-            direction = self.choose(("gauche", "droite"))
+            direction = direction or self.choose(("gauche", "droite"))
             result.challenge = direction
-            if on_challenge is not None:
-                on_challenge(f"tournez la tête vers votre {direction}")
+        if announce and on_challenge is not None:
+            on_challenge(challenge_message(direction))
         sign = 1.0 if direction == "gauche" else -1.0
         ref = Pose.of(ref_pts)
         deadline = time.monotonic() + a.challenge_timeout_s
@@ -189,7 +194,7 @@ class Engine:
         return Status.CHALLENGE_FAILED
 
     def _turn_already_done(self, turned, templates: np.ndarray, ref_pts: np.ndarray,
-                           result: AuthResult) -> bool:
+                           result: AuthResult, sign: float | None = None) -> bool:
         """Défi libre (écran sans consignes) : la tête a-t-elle déjà tourné, avec du relief
         et en restant reconnue, AVANT l'analyse de face ? Sans consigne à l'écran, la
         personne ne peut pas savoir à quel moment tourner (essai réel du 29/11)."""
@@ -198,7 +203,8 @@ class Engine:
         good = 0
         for frame, face in turned:
             pts = landmarks(face.raw)
-            dy, relief = abs(Pose.of(pts).yaw - ref.yaw), parallax(ref_pts, pts)
+            dy = Pose.of(pts).yaw - ref.yaw
+            dy, relief = (abs(dy) if sign is None else dy * sign), parallax(ref_pts, pts)
             result.turn_max = max(result.turn_max, dy)
             result.relief_max = max(result.relief_max, relief)
             if dy < ec.yaw_delta or relief < ec.min_parallax:
@@ -261,7 +267,10 @@ class Engine:
             result.status = Status.NOT_ENROLLED
             return result
         window: deque[float] = deque(maxlen=k)
-        turned: deque = deque(maxlen=20)   # défi libre : images tête tournée, en mémoire
+        turned: deque = deque(maxlen=20)   # images tête tournée, en mémoire (geste anticipé)
+        # Geste demandé dès l'apparition du visage (défi systématique) : voir plus bas.
+        early = bool(use_live and lc.challenge and lc.challenge_always and on_challenge is not None)
+        announced, early_dir = False, None
         seen_match = full_window_spoof = False
         pool = ThreadPoolExecutor(max_workers=1) if use_live else None
         ref_pose = Pose(*reference_pose) if reference_pose else None
@@ -301,6 +310,12 @@ class Engine:
                     break
                 if face is not None:
                     last_face_t = t_frame
+                    if early and not announced:
+                        # Consigne dès que le visage apparaît : la personne tourne la
+                        # tête pendant l'analyse, au lieu d'attendre la fin de celle-ci.
+                        early_dir = None if any_direction else self.choose(("gauche", "droite"))
+                        on_challenge(challenge_message(early_dir or "un côté"))
+                        announced = True
                 elif t_frame - last_face_t >= a.give_up_no_face_s:
                     # Personne devant la caméra depuis give_up_no_face_s (dès le début,
                     # ou après le départ d'un visage) : inutile d'attendre la fin du délai.
@@ -317,8 +332,8 @@ class Engine:
                     continue
                 if self._turned(face, ref_pose):
                     result.skipped_pose += 1
-                    if any_direction:
-                        turned.append((frame, face))   # en mémoire seulement : défi libre
+                    if any_direction or announced:
+                        turned.append((frame, face))   # en mémoire seulement
                     window.clear()
                     result.compute_s += time.monotonic() - t_frame
                     t_last = time.monotonic()
@@ -362,12 +377,15 @@ class Engine:
                     and result.status is not Status.TOO_DARK and result.status is not Status.NO_FACE:
                 challenge_ref = gray_pts
             if challenge_ref is not None:
-                if any_direction and self._turn_already_done(turned, templates, challenge_ref, result):
-                    result.challenge = "libre"
+                sign = None if any_direction else (1.0 if early_dir == "gauche" else -1.0)
+                if (any_direction or announced) and \
+                        self._turn_already_done(turned, templates, challenge_ref, result, sign):
+                    result.challenge = "libre" if any_direction else early_dir
                     result.status = Status.SUCCESS
                 else:
                     result.status = self._challenge(frames, templates, challenge_ref, result,
-                                                    should_abort, on_challenge, any_direction)
+                                                    should_abort, on_challenge, any_direction,
+                                                    direction=early_dir, announce=not announced)
         finally:
             if pool is not None:
                 pool.shutdown(wait=True)
