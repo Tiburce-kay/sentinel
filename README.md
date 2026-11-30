@@ -159,11 +159,15 @@ ISO/IEC 30107-3 et un formulaire de consentement : [docs/CAMPAGNE.md](docs/CAMPA
 - [x] Moteur, enrôlement 5 poses, calibration, défi adaptatif
 - [x] `sudo`, écran de verrouillage, connexion au démarrage, trousseau GNOME
 - [x] Clé scellée dans la TPM 2.0
-- [x] Paquet `.deb` unique, testé automatiquement sur trois distributions
+- [x] Paquet `.deb` unique, testé automatiquement sur cinq distributions
+- [x] KDE Plasma : écran de verrouillage (Plasma 5 et 6) et connexion au démarrage (SDDM)
+- [x] Défi systématique (mouvement de tête) après une attaque réussie par photo
 - [ ] Campagne de tests à plusieurs personnes et webcams (outillage prêt)
-- [ ] Second défi par reflet de couleurs de l'écran
+- [ ] Renforcer la détection des présentations sur écran (photos de profil, vidéos)
+- [ ] Autres bureaux : LXQt, LXDE, Xfce (SDDM, LightDM, XScreenSaver, light-locker)
+- [ ] Caméras infrarouges (PC compatibles Windows Hello)
 - [ ] Mise à jour adaptative des gabarits
-- [ ] Paquets pour Fedora et Arch ; écrans de connexion KDE (SDDM) et LightDM
+- [ ] Paquets pour Fedora et Arch
 
 ## Citer ce travail
 
