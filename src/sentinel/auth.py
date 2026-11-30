@@ -76,9 +76,11 @@ ADVICE = {
 
 
 def challenge_message(direction: str) -> str:
+    """Consigne courte (retour utilisateur du 30/11) ; « gauche » = la gauche de la
+    personne, comme dans un miroir."""
     if direction == "un côté":
-        return "tournez la tête d'un côté, puis revenez de face"
-    return f"tournez la tête vers votre {direction}, puis revenez de face"
+        return "tournez la tête d'un côté"
+    return f"tournez la tête vers la {direction}"
 
 
 @dataclass
@@ -326,7 +328,12 @@ class Engine:
                 if face is not None and not quality.ok:
                     result.rejected[quality.reason] = result.rejected.get(quality.reason, 0) + 1
                 if face is None or not quality.ok:
-                    window.clear()
+                    # Pendant le geste demandé, une image floue, tournée ou sans visage
+                    # est attendue : on la met de côté sans repartir de zéro (essai réel
+                    # du 30/11, 8 images/s dans la pénombre). Une autre personne, elle,
+                    # remet toujours la fenêtre à zéro (similarité, plus bas).
+                    if not announced:
+                        window.clear()
                     result.compute_s += time.monotonic() - t_frame
                     t_last = time.monotonic()
                     continue
@@ -334,7 +341,8 @@ class Engine:
                     result.skipped_pose += 1
                     if any_direction or announced:
                         turned.append((frame, face))   # en mémoire seulement
-                    window.clear()
+                    if not announced:
+                        window.clear()
                     result.compute_s += time.monotonic() - t_frame
                     t_last = time.monotonic()
                     continue

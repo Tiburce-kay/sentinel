@@ -15,6 +15,10 @@ numérotation [SemVer](https://semver.org/lang/fr/).
   visage apparaît, et le geste fait pendant l'analyse compte. Avant, Sentinel analysait
   d'abord le visage de face, puis affichait la consigne et attendait le geste. Côté tiré
   au sort et contrôle du relief inchangés.
+  Pendant le geste, les images tournées ou floues ne remettent plus l'analyse à zéro :
+  dans la pénombre, la webcam ne livre qu'environ 8 images par seconde. L'analyse porte
+  sur 8 images au lieu de 10.
+- Consigne raccourcie : « tournez la tête vers la gauche ».
 - Journal : temps d'attente de la caméra et temps de calcul de chaque vérification.
 
 - Page finale de l'assistant : elle précise que Sentinel indique le côté vers lequel

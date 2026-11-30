@@ -35,7 +35,7 @@ part de ces faiblesses documentées ([conception](docs/CONCEPTION.md)).
 
 ## Fonctionnalités
 
-- **Détection du vivant par IA** (MiniFASNet), décidée sur une moyenne de 10 images
+- **Détection du vivant par IA** (MiniFASNet), décidée sur une moyenne de 8 images
   calibrée sur du matériel réel.
 - **Défi adaptatif** : seulement si l'image est ambiguë, « tournez la tête vers votre
   gauche » ou « droite », tiré au sort, avec relief 3D et identité vérifiés pendant le geste.

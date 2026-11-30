@@ -110,7 +110,10 @@ class AuthConfig:
     password_every_h: float = 48.0
     # Nombre d'images consécutives exigées : visage de qualité et reconnu sur
     # CHACUNE, et moyenne du score de vivant au-dessus du seuil.
-    window_frames: int = 10
+    # 8 depuis le 30/11/2026 (10 auparavant) : le geste avec contrôle du relief, exigé à
+    # chaque vérification, porte l'essentiel de la protection ; dans la pénombre, la
+    # webcam ne livre que ~8 images/s, et chaque image compte pour la rapidité.
+    window_frames: int = 8
     # Au-delà de ces écarts à la position de face (voir geometry.Pose), l'image est
     # ignorée : le modèle de vivant n'est pas fiable de profil (essai réel du 25/11).
     # Abandons anticipés (le mot de passe s'affiche aussitôt) : image trop sombre

@@ -102,9 +102,11 @@ Les étapes 3 et 4 s'exécutent en parallèle.
 
 ### 4.2 Décision
 
-L'accès est accordé quand **10 images consécutives** sont reconnues et que la
-**moyenne** de leurs scores de vivant atteint le seuil *t*. Une image non reconnue
-remet la fenêtre à zéro, ce qui empêche de mélanger des images de deux personnes.
+L'accès est accordé quand **8 images** reconnues (10 jusqu'à la 0.3.1) ont une
+**moyenne** de vivant qui atteint le seuil *t*, et que le geste demandé a été fait. Une
+image non reconnue remet la fenêtre à zéro, ce qui empêche de mélanger des images de
+deux personnes. Pendant le geste, les images tournées ou floues sont mises de côté, sans
+remettre la fenêtre à zéro.
 
 Le seuil *t* est personnel : *t* = clip(p10 − 0,5, −2,0, −1,0), où p10 est le 10e
 centile des moyennes de fenêtre mesurées pendant l'enrôlement.

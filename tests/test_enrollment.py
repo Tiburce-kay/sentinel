@@ -256,14 +256,14 @@ def test_vrai_visage_au_score_eleve_relève_le_defi_systematique():
     asked = []
     seq = [Shot(ME, 3.0)] * 10 + [Shot(ME, 3.0, yaw_deg=25)] * 5
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"] and r.ok and r.challenge == "gauche"
+    assert asked == ["tournez la tête vers la gauche"] and r.ok and r.challenge == "gauche"
 
 
 def test_score_limite_defi_reussi_dans_le_bon_sens():
     asked = []
     seq = [Shot(ME, -0.5)] * 10 + [Shot(ME, -0.5, yaw_deg=25)] * 5
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"] and r.ok
+    assert asked == ["tournez la tête vers la gauche"] and r.ok
 
 
 def test_defi_mauvais_sens_refuse():
@@ -305,7 +305,7 @@ def test_zone_grise_sous_le_seuil_defi_plutot_que_refus():
     e = challenge_engine("gauche")
     e.cfg.auth.challenge_after_s = 0.0
     r = e.authenticate(seq, T1, on_challenge=asked.append)
-    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"] and r.ok
+    assert asked == ["tournez la tête vers la gauche"] and r.ok
 
 
 def test_zone_grise_photo_toujours_refusee():
@@ -383,7 +383,7 @@ def test_consigne_des_l_apparition_du_visage_geste_pendant_l_analyse():
     seq = [Shot(ME, 3.0)] * 2 + [Shot(ME, 3.0, yaw_deg=25)] * 4 + [Shot(ME, 3.0)] * 12
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=asked.append)
     assert r.ok and r.challenge == "gauche"
-    assert asked == ["tournez la tête vers votre gauche, puis revenez de face"]   # une seule fois
+    assert asked == ["tournez la tête vers la gauche"]   # une seule fois
     assert r.frames <= 18                                    # aucune image attendue en plus
 
 
@@ -396,5 +396,24 @@ def test_geste_anticipe_du_mauvais_cote_ne_compte_pas():
 def test_photo_tournee_pendant_l_analyse_refusee():
     from tests.head import FLAT
     seq = [Shot(ME, 1.8, FLAT)] * 2 + [Shot(ME, 1.8, FLAT, yaw_deg=45)] * 4 + [Shot(ME, 1.8, FLAT)] * 40
+    r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=lambda m: None)
+    assert not r.ok
+
+
+def test_geste_pendant_l_analyse_ne_la_remet_pas_a_zero():
+    """Essai réel (30/11, ~8 images/s dans la pénombre) : chaque image tournée remettait
+    la fenêtre à zéro, d'où « vérification inachevée ». Pendant le geste demandé, la
+    fenêtre est conservée : 3 images de face avant, 6 après, suffisent (fenêtre de 8)."""
+    from sentinel.config import Config
+    k = Config().auth.window_frames
+    seq = [Shot(ME, 3.0)] * 3 + [Shot(ME, 3.0, yaw_deg=25)] * 3 + [Shot(ME, 3.0)] * (k - 2)
+    r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=lambda m: None)
+    assert r.ok and r.frames <= len(seq)
+
+
+def test_autre_personne_pendant_le_geste_remet_toujours_a_zero():
+    from sentinel.config import Config
+    k = Config().auth.window_frames
+    seq = ([Shot(ME, 3.0)] * (k - 1) + [Shot(ME, 3.0, yaw_deg=25)] + [Shot(OTHER, 3.0)]) * 3
     r = challenge_engine("gauche").authenticate(seq, T1, on_challenge=lambda m: None)
     assert not r.ok

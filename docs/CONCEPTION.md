@@ -38,7 +38,7 @@ exigences :
         │
         ├─ camera.py    webcam USB uniquement, identité vérifiée
         ├─ vision.py    YuNet (détection) · SFace (empreinte) · MiniFASNet (vivant)
-        ├─ auth.py      décision : 10 images reconnues, moyenne du vivant, défi adaptatif
+        ├─ auth.py      décision : 8 images reconnues, moyenne du vivant, geste demandé
         ├─ store.py     gabarits chiffrés (clé scellée dans la TPM 2.0), compteur d'échecs
         └─ models.py    modèles vérifiés par SHA-256 avant chargement
 ```
@@ -49,7 +49,7 @@ Une image est « utilisable » si un visage de qualité suffisante est détecté
 netteté, éclairage, inclinaison) **et** reconnu (similarité cosinus ≥ 0,50 avec un
 gabarit enrôlé).
 
-L'accès est accordé quand **10 images consécutives** sont utilisables **et** que la
+L'accès est accordé quand **8 images** (10 jusqu'à la 0.3.1) sont utilisables **et** que la
 **moyenne** de leurs scores de vivant atteint le seuil (−1,0). Une seule image non
 reconnue remet la fenêtre à zéro. La moyenne, plutôt qu'un seuil image par image, est
 un choix issu des mesures : le score d'un vrai visage est trop bruité sur une webcam

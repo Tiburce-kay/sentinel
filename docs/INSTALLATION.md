@@ -118,8 +118,10 @@ désactivée sur un PC portable qui voyage.
   caméra. Le champ du mot de passe est masqué pendant la vérification.
 - **Le bouton clé « Utiliser le mot de passe »** arrête la vérification et affiche
   aussitôt le champ du mot de passe.
-- **Un défi peut apparaître**, par exemple `Tournez la tête vers votre gauche`, quand
-  l'image est difficile à juger. Tournez doucement la tête, puis revenez de face.
+- **Un mouvement de tête est demandé à chaque vérification**, dès que votre visage
+  apparaît : par exemple `Sentinel : tournez la tête vers la gauche.` Tournez légèrement
+  la tête de ce côté (votre gauche), puis revenez de face. Ce geste prouve qu'il s'agit
+  bien de vous, et non d'une photo. Comptez 2 secondes environ.
 - **Avec KDE Plasma 6**, la vérification démarre toute seule quand l'écran de
   verrouillage s'affiche, et le champ du mot de passe reste disponible en même temps.
 - **Avec KDE Plasma 5** (Kubuntu 22.04 et 24.04), regardez la caméra et appuyez sur

@@ -183,7 +183,7 @@ def sync_pam(sudo: bool, screen: bool) -> str:
 
 # Page finale : le geste demandé à chaque vérification, et ce qui est conservé.
 DONE_TEXT = ("À chaque vérification, Sentinel vous indique un côté, par exemple « tournez la "
-             "tête vers votre gauche » : regardez la caméra, tournez légèrement la tête de ce "
+             "tête vers la gauche » : regardez la caméra, tournez légèrement la tête de ce "
              "côté, puis revenez de face. Ce geste prouve qu'il s'agit bien de vous, et non "
              "d'une photo.\n\n"
              "Seules des empreintes chiffrées sont conservées, jamais d'image. "

@@ -57,7 +57,7 @@ def engine(**over):
 T = np.stack([ME])
 
 
-K = 10  # fenêtre par défaut
+K = Config().auth.window_frames  # fenêtre par défaut
 
 
 def test_bon_visage_vivant_accepte():
@@ -89,7 +89,7 @@ def test_photo_avec_images_isolees_vivantes_refusee():
 
 
 def test_une_image_non_reconnue_remet_la_fenetre_a_zero():
-    seq = ([Scene(ME)] * 9 + [Scene(OTHER)]) * 3
+    seq = ([Scene(ME)] * (K - 1) + [Scene(OTHER)]) * 3
     assert engine().authenticate(seq, T).status is not Status.SUCCESS
 
 
