@@ -178,3 +178,32 @@ le contrôle de luminosité qui rejetait à tort. Réglages (0.3.2) : luminosit�
 **25** (au lieu de 40) ; abandon dans le noir après **2 s** (au lieu de 1 s), le temps que
 la webcam règle son exposition. Sécurité inchangée : le geste avec contrôle du relief
 reste exigé.
+
+## Mesures du geste image par image (30/11/2026, version de mesure)
+
+Pour chaque image du geste, le journal note : rotation mesurée, relief, ressemblance à
+l'empreinte de face, ressemblance à l'empreinte du côté demandé.
+
+| Présentation | Rotation | Relief | Ressemblance (face / côté) |
+|---|---|---|---|
+| Vrai visage (≈25 images, salon, lumière 34-41) | 0,05 – 0,59 | ≈ rotation (rapport 1,0 à 1,15) | **0,49 – 0,78** ; en général « côté » > « face » quand la tête tourne nettement |
+| Photo sur téléphone, tournée (4 images, écran au maximum) | 0,07 – 0,17 | 0,11 – 0,20, **≈ rotation lui aussi** | **0,28 – 0,44** |
+
+**Constat important.** Le détecteur de points du visage (YuNet) est un réseau entraîné
+sur de vraies têtes : sur une photo tournée, il place le nez **comme sur une tête en 3D**.
+Le relief mesuré imite alors celui d'une vraie tête, dépassant les seuils (0,17 de
+rotation et 0,20 de relief pour une photo). La démonstration par le calcul du RAPPORT
+(§5.6) supposait des points fidèles à la géométrie : elle ne vaut pas en pratique.
+**La photo a été arrêtée par l'identité pendant le geste** : déformée par la rotation, elle
+ne ressemble plus qu'à 0,28-0,44 à l'utilisateur, sous le seuil de 0,50, alors que son
+vrai visage tourné reste au-dessus de 0,49 à 0,78.
+
+**Conséquence.** Contre une photo, la protection effective est l'identité pendant le geste,
+avec une marge réelle mais modeste. Un attaquant préparé, disposant de photos de
+l'utilisateur de profil, pourrait la contourner. C'est la limite connue d'une webcam sans
+infrarouge. Pistes : détecter un écran (visage bien plus lumineux que son entourage),
+analyser la continuité du mouvement, prendre en charge les caméras infrarouges.
+
+**Fiabilité.** Dans la pénombre, 14 à 30 images sur 34 étaient rejetées comme « floues »
+alors qu'elles étaient nettes : la variance du laplacien baisse comme le carré du
+contraste. La netteté est désormais rapportée à la luminosité (0.3.2).

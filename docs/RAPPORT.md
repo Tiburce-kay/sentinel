@@ -240,6 +240,15 @@ seuil.
 chaque fois, en 2,1 à 2,6 s. 6 attaques par photo refusées : visage trop petit, photo
 trop inclinée ou délai écoulé. Aucune n'a même atteint le défi.
 
+**Correction après mesures image par image (30/11/2026).** Le raisonnement ci-dessus
+suppose des points du visage fidèles à la géométrie. Or le détecteur (YuNet) est un réseau
+entraîné sur de vraies têtes : sur une photo tournée, il place le nez comme sur une tête en
+3D, et le relief mesuré imite celui d'un vrai visage (0,20 mesuré pour une photo). Les
+attaques restent refusées, mais grâce à **l'identité pendant le geste** : la photo déformée
+ne ressemble plus qu'à 0,28-0,44, contre 0,49-0,78 pour le vrai visage tourné
+(CALIBRATION.md). La marge est réelle mais modeste : un attaquant disposant de photos de
+profil de l'utilisateur pourrait la contourner.
+
 **Limite.** Une **vidéo** de l'utilisateur qui tourne la tête possède un vrai relief.
 Contre elle, Sentinel compte sur la texture (scores bas pour les vidéos mesurées), le sens
 tiré au sort (une chance sur deux par essai) et le blocage après 5 échecs. Une suite de

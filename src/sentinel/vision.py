@@ -190,6 +190,9 @@ class Quality:
     reason: str = ""
 
 
+SHARPNESS_REF = 100.0   # luminosité de référence de min_sharpness
+
+
 def assess(frame_bgr: np.ndarray, face: Face, cfg: QualityConfig) -> Quality:
     x, y, w, h = face.box
     if w < cfg.min_face_px:
@@ -204,7 +207,12 @@ def assess(frame_bgr: np.ndarray, face: Face, cfg: QualityConfig) -> Quality:
         return Quality(False, "image trop sombre")
     if brightness > cfg.max_brightness:
         return Quality(False, "image surexposée")
-    if float(cv2.Laplacian(gray, cv2.CV_64F).var()) < cfg.min_sharpness:
+    # Netteté rapportée à la luminosité : la variance du laplacien croît comme le carré
+    # du contraste. Une image nette prise dans la pénombre (luminosité 35) obtient
+    # environ huit fois moins qu'à 100 ; sans cette correction, elle était rejetée comme
+    # « floue » (essai réel du 30/11 : 14 à 30 images sur 34 rejetées dans un salon).
+    sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var()) * (SHARPNESS_REF / max(brightness, 1.0)) ** 2
+    if sharpness < cfg.min_sharpness:
         return Quality(False, "image floue")
     if abs(face.roll_deg) > cfg.max_roll_deg:
         return Quality(False, "tête trop inclinée")

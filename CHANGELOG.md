@@ -19,6 +19,10 @@ numérotation [SemVer](https://semver.org/lang/fr/).
   dans la pénombre, la webcam ne livre qu'environ 8 images par seconde. L'analyse porte
   sur 8 images au lieu de 10.
 - Consigne raccourcie : « tournez la tête vers la gauche ».
+- Netteté rapportée à la luminosité : dans la pénombre, des images nettes étaient
+  rejetées comme « floues » (14 à 30 sur 34 dans un salon).
+- Journal : mesures du geste image par image (rotation, relief, ressemblance aux
+  empreintes de face et du côté demandé), pour la recherche (nombres seulement).
 - Journal : temps d'attente de la caméra et temps de calcul de chaque vérification.
 
 - Page finale de l'assistant : elle précise que Sentinel indique le côté vers lequel

@@ -73,3 +73,22 @@ def test_lumiere_d_un_salon_acceptee_noir_refuse():
     noir = np.clip(15 + texture // 4, 0, 255).astype(np.uint8)
     assert assess(salon, face_at(100, 100, 200, 200), cfg).ok
     assert assess(noir, face_at(100, 100, 200, 200), cfg).reason == "image trop sombre"
+
+
+def test_nettete_rapportee_a_la_luminosite():
+    """Essai réel (30/11) : dans un salon (luminosité ~35), des images nettes étaient
+    rejetées comme « floues », la variance du laplacien baissant avec le contraste.
+    Même scène nette : acceptée claire comme sombre ; vraiment floue : refusée."""
+    import cv2
+    cfg = QualityConfig()
+    rng = np.random.default_rng(3)
+    base = cv2.GaussianBlur(rng.normal(0, 1, (480, 640)), (0, 0), 1.2)
+    base /= base.std()
+    def scene(mean, contrast):
+        return np.dstack([np.clip(mean + contrast * base, 0, 255).astype(np.uint8)] * 3)
+    clair, sombre = scene(120, 20), scene(35, 6)   # laplacien brut : ~300 et ~28 (< 40)
+    flou = cv2.GaussianBlur(sombre, (0, 0), 4)
+    box = face_at(100, 100, 200, 200)
+    assert assess(clair, box, cfg).ok
+    assert assess(sombre, box, cfg).ok
+    assert assess(flou, box, cfg).reason == "image floue"
