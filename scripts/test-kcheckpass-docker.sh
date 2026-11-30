@@ -29,9 +29,14 @@ ok "Plasma 5.24 : kcheckpass présent, /etc/pam.d/kde absent (comme sur Kubuntu 
 apt-get install -y "$DEB" > /tmp/apt.log 2>&1 || { tail -20 /tmp/apt.log; fail "installation"; }
 head -1 /etc/pam.d/kde | grep -q "Créé par Sentinel" || fail "/etc/pam.d/kde non créé"
 grep -q "pam_sentinel.so" /etc/pam.d/kde || fail "visage absent de /etc/pam.d/kde"
-[ "$(grep -c pam_sentinel /etc/pam.d/sddm)" = 1 ] && grep -q "pam_sentinel.so notify" /etc/pam.d/sddm \
-    || fail "SDDM : seule la ligne « mot de passe correct » attendue"
-ok "paquet : /etc/pam.d/kde créé (copie de other + visage), SDDM : ligne notify seule"
+# Connexion de KDE : branche « visage » dont le saut, en cas d'échec, doit tomber
+# exactement sur « @include common-auth » (le mot de passe), et ligne notify après.
+grep -q "pam_sentinel.so notify" /etc/pam.d/sddm || fail "SDDM : ligne « mot de passe correct » absente"
+jump="$(awk '/pam_sentinel.so\t\t# sentinel/ && /default=/ {match($0, /default=[0-9]+/); n=substr($0, RSTART+8, RLENGTH-8); start=NR}
+             /^@include common-auth/ && start {print n, NR-start-1; exit}' /etc/pam.d/sddm)"
+set -- $jump
+[ -n "${1:-}" ] && [ "$1" = "$2" ] || { cat /etc/pam.d/sddm; fail "SDDM : saut ($1) différent du nombre de lignes à sauter ($2)"; }
+ok "paquet : /etc/pam.d/kde créé (copie de other + visage) ; SDDM : visage, saut exact ($1 lignes) vers le mot de passe"
 
 useradd -m alice && echo 'alice:Bon-Mdp-42' | chpasswd
 # Service réel avec session simulée et caméra filmant une pièce vide (sentineld_essai.py).
