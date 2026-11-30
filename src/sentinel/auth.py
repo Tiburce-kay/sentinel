@@ -103,6 +103,9 @@ class AuthResult:
     # Défi : plus grande rotation et plus grand relief mesurés pendant le geste.
     turn_max: float = 0.0
     relief_max: float = 0.0
+    # Mesures de recherche, image par image pendant le geste : (rotation, relief,
+    # ressemblance à l'empreinte de face, ressemblance à l'empreinte du côté demandé).
+    trace: list = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -130,6 +133,7 @@ class Engine:
     quality: Callable[[np.ndarray, Face], Quality] | None = None
     # Tirage de la direction du défi (aléatoire cryptographique ; remplaçable en test).
     choose: Callable[[tuple], str] = field(default=secrets.choice)
+    _pose_templates: dict | None = field(default=None, init=False, repr=False, compare=False)
 
     def _quality(self, frame: np.ndarray, face: Face) -> Quality:
         if self.quality is not None:
@@ -174,6 +178,8 @@ class Engine:
             dy = abs(dy) if any_direction else dy * sign
             result.turn_max = max(result.turn_max, dy)
             result.relief_max = max(result.relief_max, parallax(ref_pts, pts))
+            self._trace(result, frame, face, dy, parallax(ref_pts, pts),
+                        None if any_direction else direction)
             # Mauvais sens : seulement s'il est net (1,5 fois l'angle demandé) et confirmé
             # sur deux images d'affilée. Un petit mouvement réflexe au moment où la
             # consigne s'affiche ne fait pas échouer (essai réel du 26/11), mais une
@@ -207,6 +213,8 @@ class Engine:
             pts = landmarks(face.raw)
             dy = Pose.of(pts).yaw - ref.yaw
             dy, relief = (abs(dy) if sign is None else dy * sign), parallax(ref_pts, pts)
+            self._trace(result, frame, face, dy, relief,
+                        None if sign is None else ("gauche" if sign > 0 else "droite"))
             result.turn_max = max(result.turn_max, dy)
             result.relief_max = max(result.relief_max, relief)
             if dy < ec.yaw_delta or relief < ec.min_parallax:
@@ -217,6 +225,18 @@ class Engine:
             if good >= 2:
                 return True
         return False
+
+    def _trace(self, result: AuthResult, frame, face: Face, dy: float, relief: float,
+               direction: str | None) -> None:
+        """Mesures de recherche d'une image du geste (nombres seulement, jamais d'image)."""
+        if dy < 0.05 or len(result.trace) >= 15:
+            return
+        poses = self._pose_templates or {}
+        sf = ss = float("nan")
+        if poses.get("face") is not None and direction in ("gauche", "droite"):
+            emb = self.recognizer.embed(frame, face)
+            sf, ss = best_similarity(emb, poses["face"]), best_similarity(emb, poses[direction])
+        result.trace.append((round(dy, 3), round(relief, 3), round(sf, 3), round(ss, 3)))
 
     def _turned(self, face: Face, ref: Pose | None) -> bool:
         """Tête nettement tournée par rapport à la position de face de l'utilisateur."""
@@ -243,7 +263,8 @@ class Engine:
                      reference_pose: tuple[float, float] | None = None,
                      should_abort: Callable[[], bool] | None = None,
                      on_challenge: Callable[[str], None] | None = None,
-                     any_direction: bool = False) -> AuthResult:
+                     any_direction: bool = False,
+                     pose_templates: dict | None = None) -> AuthResult:
         """Accepte quand `window_frames` images CONSÉCUTIVES montrent chacune un visage
         de qualité, reconnu comme le bon, ET que la moyenne de leurs scores de vivant
         dépasse le seuil.
@@ -259,6 +280,9 @@ class Engine:
         vrai visage comme une photo. Un attaquant n'y gagne rien : une image ignorée
         ne compte jamais pour accepter."""
         rc, lc, k = self.cfg.recognition, self.cfg.liveness, self.cfg.auth.window_frames
+        # Empreintes par pose (face, gauche, droite) : mesures de recherche du geste. Le
+        # service ne lance qu'une vérification à la fois (verrou de la caméra).
+        self._pose_templates = pose_templates
         # Seuil personnel (calibration à l'enrôlement), toujours ramené entre les bornes.
         live_t = lc.threshold if liveness_threshold is None else float(np.clip(liveness_threshold, lc.floor, lc.ceiling))
         result_threshold = live_t
@@ -395,6 +419,7 @@ class Engine:
                                                     should_abort, on_challenge, any_direction,
                                                     direction=early_dir, announce=not announced)
         finally:
+            self._pose_templates = None
             if pool is not None:
                 pool.shutdown(wait=True)
         if result.status not in (Status.SUCCESS, Status.SKIPPED, Status.TOO_DARK, Status.CHALLENGE_FAILED):

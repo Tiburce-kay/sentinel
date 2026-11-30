@@ -43,6 +43,15 @@ MAX_LINE = 64 * 1024
 log = logging.getLogger("sentineld")
 
 # Service PAM -> usage. Un service inconnu est toujours refusé.
+def pose_templates(embeddings: np.ndarray, per_pose: int) -> dict | None:
+    """Empreintes rangées par pose (ordre de l'enrôlement : face, gauche, droite, haut,
+    bas), si l'enregistrement a exactement per_pose empreintes par pose."""
+    if len(embeddings) != 5 * per_pose:
+        return None
+    return {pose: embeddings[i * per_pose:(i + 1) * per_pose]
+            for i, pose in enumerate(("face", "gauche", "droite", "haut", "bas"))}
+
+
 def realistic_threshold(enroll_threshold: float, scores: list[float], cfg) -> float:
     """Seuil personnel tenant compte des conditions réelles (vérification sans écran
     blanc). L'enregistrement, très bien éclairé, surestime les scores de vivant : on
@@ -328,7 +337,8 @@ class Handler(socketserver.StreamRequestHandler):
                     should_abort=lambda: st.skip_pending(user),
                     # Toujours fourni : le défi est exigé même si le client n'affiche pas
                     # les messages (il échouera alors, faute de geste).
-                    on_challenge=challenge, any_direction=service in ANY_DIRECTION_SERVICES)
+                    on_challenge=challenge, any_direction=service in ANY_DIRECTION_SERVICES,
+                    pose_templates=pose_templates(enr.embeddings, cfg.enroll.per_pose))
         finally:
             st.camera_lock.release()
             st.consume_skip(user)
@@ -352,7 +362,8 @@ class Handler(socketserver.StreamRequestHandler):
         # Mesures numériques uniquement (aucune image) : comprendre un refus a posteriori.
         log.info("authentification user=%s service=%s résultat=%s durée=%.2fs images=%d ignorées=%d "
                  "similarité=%.2f vivant[fenêtre max=%s, min=%s, médiane=%s, max=%s] seuil=%.2f défi=%s "
-                 "geste=%.2f relief=%.2f rejets=%s lumière_visage=%s caméra=%.2fs calcul=%.2fs",
+                 "geste=%.2f relief=%.2f rejets=%s lumière_visage=%s caméra=%.2fs calcul=%.2fs "
+                 "geste_images=%s",
                  user, service, res.status.name, res.elapsed_s, res.frames, res.skipped_pose,
                  res.best_similarity,
                  f"{res.window_liveness:+.2f}" if res.window_liveness > float("-inf") else "-",
@@ -361,7 +372,8 @@ class Handler(socketserver.StreamRequestHandler):
                  res.turn_max, res.relief_max,
                  ",".join(f"{k}:{v}" for k, v in sorted(res.rejected.items(), key=lambda kv: -kv[1])) or "-",
                  f"{float(np.median(res.face_brightness)):.0f}" if res.face_brightness else "-",
-                 res.camera_s, res.compute_s)
+                 res.camera_s, res.compute_s,
+                 ";".join("/".join(f"{v:.2f}" for v in t) for t in res.trace) or "-")
         message = SUCCESS_MESSAGES.get(use, res.message) if res.ok else res.message
         reply = {"ok": res.ok, "status": res.status.name.lower(), "message": message,
                  "elapsed": round(res.elapsed_s, 2)}
