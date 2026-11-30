@@ -92,7 +92,10 @@ class QualityConfig:
     # un PC portable en mesure 150 à 200.
     min_face_px: int = 110
     min_sharpness: float = 40.0     # variance du laplacien
-    min_brightness: float = 40.0
+    # 25 depuis le 30/11/2026 : à la lampe d'un salon, le visage mesurait 33-41 et était
+    # rejeté (« éclairage insuffisant »), alors que le modèle de vivant y restait fiable
+    # (fenêtres de −0,79 à +2,35 pour un plancher de −2,0 ; docs/CALIBRATION.md).
+    min_brightness: float = 25.0
     max_brightness: float = 220.0
     max_roll_deg: float = 20.0      # inclinaison de la tête tolérée
 
@@ -118,7 +121,8 @@ class AuthConfig:
     # de passe, à chaque tentative. Après un échec du visage, il est mis en pause pendant
     # ce délai, pour que le mot de passe tapé ensuite soit vérifié sans attendre la caméra.
     pause_after_failure_s: float = 30.0
-    give_up_dark_s: float = 1.0
+    # 2 s : dans la pénombre, la webcam met plus d'une seconde à régler son exposition.
+    give_up_dark_s: float = 2.0
     give_up_no_face_s: float = 1.5
     max_yaw: float = 0.12
     max_pitch: float = 0.08

@@ -19,8 +19,8 @@ contournement sous 30 jours pour une faille sérieuse.
 
 | Version | Correctifs de sécurité |
 |---|---|
-| 0.3.1 et suivantes | ✅ |
-| 0.3.0 et antérieures | ❌ paquets retirés : passer à la dernière version |
+| 0.3.2 et suivantes | ✅ |
+| 0.3.1 et antérieures | ❌ paquets retirés : passer à la dernière version |
 
 ## Périmètre
 

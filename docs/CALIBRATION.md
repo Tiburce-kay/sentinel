@@ -162,3 +162,19 @@ Analyse et vérification : docs/RAPPORT.md, section 5.6.
 Éclaircir le visage avant l'analyse (correction gamma vers 110/255) n'apporte rien de
 décisif : il baisse le vrai visage en pénombre (+1,75 → +0,37) et monte la photo (+1,48 →
 +2,67 au maximum). Cette piste est abandonnée.
+
+## Éclairage d'un salon le soir (30/11/2026)
+
+Avec la 0.3.1, sous la lampe d'un salon, `sudo` répondait « éclairage insuffisant » 6 fois
+sur 7 : le visage mesurait 33 à 41, sous le seuil de qualité (40), et Sentinel
+abandonnait après 1 s. Mesure dans ces conditions (`scripts/mesure_lumiere.py`) :
+
+| Présentation | Images | Lumière du visage | Fenêtre de vivant (min / méd / max) |
+|---|---|---|---|
+| Utilisateur, lampe du salon | 345 | 34 | −0,79 / +1,19 / +2,35 |
+
+Toutes les fenêtres sont au-dessus du plancher (−2,0) : **le modèle reste fiable**, c'est
+le contrôle de luminosité qui rejetait à tort. Réglages (0.3.2) : luminosité minimale
+**25** (au lieu de 40) ; abandon dans le noir après **2 s** (au lieu de 1 s), le temps que
+la webcam règle son exposition. Sécurité inchangée : le geste avec contrôle du relief
+reste exigé.

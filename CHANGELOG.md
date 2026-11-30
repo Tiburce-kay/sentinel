@@ -3,7 +3,17 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ;
 numérotation [SemVer](https://semver.org/lang/fr/).
 
-## [0.3.1] — 2026-11-30
+## [0.3.2] — 2026-11-30
+
+### Corrigé
+- **« Éclairage insuffisant » sous un éclairage normal de salon.** Le visage mesurait 33
+  à 41 et le seuil était à 40, alors que le modèle de vivant y restait fiable
+  (docs/CALIBRATION.md). Le seuil passe à **25**, et Sentinel attend **2 s** au lieu
+  d'une avant de conclure au noir, le temps que la webcam règle son exposition.
+- Page finale de l'assistant : elle précise que Sentinel indique le côté vers lequel
+  tourner la tête.
+
+## [0.3.1] — 2026-11-30 — paquet retiré, remplacé par la 0.3.2
 
 ### Changé
 - **Messages relus pour un ton professionnel**, à l'écran de connexion, dans le
@@ -199,7 +209,8 @@ numérotation [SemVer](https://semver.org/lang/fr/).
 - Service `sentineld` isolé, module PAM en C, `sudo` et écran de verrouillage.
 - Assistant graphique GTK4 / libadwaita.
 
-[0.3.1]: https://github.com/Tiburce-kay/sentinel/releases/tag/v0.3.1
+[0.3.2]: https://github.com/Tiburce-kay/sentinel/releases/tag/v0.3.2
+[0.3.1]: https://github.com/Tiburce-kay/sentinel/tree/v0.3.1
 [0.3.0]: https://github.com/Tiburce-kay/sentinel/tree/v0.3.0
 [0.2.5]: https://github.com/Tiburce-kay/sentinel/tree/v0.2.5
 [0.2.4]: https://github.com/Tiburce-kay/sentinel/tree/v0.2.4

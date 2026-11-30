@@ -1,6 +1,6 @@
 # Sentinel : authentification faciale locale et résistante à l'usurpation sur webcam ordinaire
 
-*Rapport technique, version 0.3.1 (novembre 2026).*
+*Rapport technique, version 0.3.2 (novembre 2026).*
 
 ## Résumé
 

@@ -61,3 +61,15 @@ def test_modeles_reels_sur_image_vide(models_dir):
     raw[8:14] = [300, 240, 270, 290, 330, 290]  # nez et coins de la bouche
     e = Recognizer(models_dir).embed(noise, Face(raw))
     assert e.shape == (128,) and abs(np.linalg.norm(e) - 1) < 1e-5
+
+
+def test_lumiere_d_un_salon_acceptee_noir_refuse():
+    """30/11/2026 : visage à 33-41 sous la lampe d'un salon, rejeté à tort avec l'ancien
+    seuil (40) alors que le modèle de vivant y restait fiable. Seuil : 25."""
+    cfg = QualityConfig()
+    rng = np.random.default_rng(1)
+    texture = rng.integers(-20, 20, (480, 640, 3))
+    salon = np.clip(34 + texture, 0, 255).astype(np.uint8)
+    noir = np.clip(15 + texture // 4, 0, 255).astype(np.uint8)
+    assert assess(salon, face_at(100, 100, 200, 200), cfg).ok
+    assert assess(noir, face_at(100, 100, 200, 200), cfg).reason == "image trop sombre"
